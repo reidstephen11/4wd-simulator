@@ -541,3 +541,43 @@ Hard ground takes no rut (v0.30), so nothing changes there.
 ### Tests
 
 `tests/rutFeel.test.ts` (4, copied from Over the Cape): four wheels in full-depth ruts lower the body by the rut's depth; a car coasts to a stop sooner in ruts, but not much sooner; steered gently along two ruts it drifts less far than on flat ground and full lock still leaves them; a rut field that is flat everywhere changes nothing. `tests/rutDepth.test.ts` gains two: the rut store and the wheels agree on what a full-depth rut is, and Ironbark Creek asks for its ruts to be felt. `tests/ironbark.test.ts` drives every line with ruts pressed and felt. The full unit suite passes with it (115 files, 974 tests); lint and the build pass.
+
+## v0.32: fixes from a code review
+
+After v0.29 to v0.31 were published, a reviewer was given the diffs of both games and the intent of each change, and asked for defects only. It found no severe ones. Its findings, each checked against the code before acting:
+
+- **Ruts had gaps where the car went fast** (real, fixed). A tyre trail pressed two spots for each piece of tyre mark it laid, and a piece is as long as the wheel moved since the last frame: half a metre at 15 m/s and 30 frames a second, up to 4 m in a slow frame. With 0.25 m cells that skipped cells, so a fast pass left a rut with holes in it, and in this level the drag, the hold and the ride height changed with the frame rate. A trail now presses every cell a piece crosses, once a pass (`pressAlong()` in `src/sim/world/tyreMarks.ts`).
+- **A wheel on a plank, a rock or a log over a rut felt the rut** (real, fixed in Over the Cape's v2.37 and copied). A wheel now feels a rut only on ground that can hold one.
+- **A wheel that left the ground kept its sideways rut pull** and had it back on landing (real, fixed the same way).
+- **The shared mud and splash pool was too small on High** and dropped flecks and splashes (real, fixed the same way: 760 pieces from 520).
+- **`src/sim/world/rutDepth.ts` still said nothing a wheel feels changes** (fixed).
+
+Looked at and left: the reviewer noted that no rut is pressed where water stands more than 3 cm over the ground, since a tyre trail lays no mark there. A rut under water could not be seen anyway, and the level's bogs have no standing water; if one gets some, this is where to look.
+
+### Tests
+
+`tests/rutDepth.test.ts` gains one test: a trail rolled in steps of 0.1, 0.5, 1.5 and 3.5 m presses every cell along its line, each once. It failed at 1.5 m before the fix. `tests/rutFeel.test.ts` and `tests/mudSpray.test.ts` are copied from Over the Cape with their new tests. The full unit suite passes (115 files, 976 tests), and `scripts/level-drive.ts`, with ruts felt, gives the same outcome on every line, locked and open, as v0.31. Lint and the build pass.
+
+## v0.33: the FJ40 breathes through its snorkel
+
+The owner's report, with a screenshot from the deep crossing: the FJ40's engine flooded with its snorkel head well clear of the water. The FJ40 has been drawn with a snorkel since Over the Cape's v1.85, but drew its air through the code-built 40's intake in the front wing, 0.9 m off the ground. Asked whether to make the snorkel work or take it off the drawing, the owner chose to make it work.
+
+Fixed in Over the Cape first (its v2.38, where the reasons are written up) and carried across: `src/data/vehicles.ts`, `src/render/vehicleEquipment.ts` and `tests/fj40Snorkel.test.ts` are copied unchanged. The FJ40 now has its own settings with the intake at the drawn snorkel head, 1.94 m off the ground; the code-built 40 has no snorkel and keeps its wing intake.
+
+**Looked at** (the game in a browser, the FJ40 parked in the deepest part of the deep crossing, 1.25 m of water, photographed from the snorkel's side). Before: the water at the bonnet line, the snorkel head at the roof line, "Water at the air intake!" and the FLOODING lamp. After, the same spot: no warning and no flooding, only "Deep, fast water: the current is lifting the car", which is right at that depth.
+
+`e2e/m4-tools.spec.ts` floods the default car in the deep crossing on purpose; it now swaps to the code-built 40 first.
+
+### Tests
+
+`tests/fj40Snorkel.test.ts` (3, copied): the FJ40's intake is the drawn snorkel head; the code-built 40 keeps its wing intake; in 1.5 m of water the code-built 40 floods and the FJ40 does not. The full unit suite passes (116 files, 979 tests); lint and the build pass.
+
+## v0.34: wheels with a real inner side
+
+The owner's report: every wheel looked the same on the inside as on the outside, with a second set of wheel nuts and a hub cap facing the axle.
+
+Fixed in Over the Cape first (its v2.39, where the reasons, the table of where each spare is and which way it faces, and the reviewer's findings are written up) and carried across unchanged. New `src/render/wheelBack.ts`: `wheelBack()` takes any wheel builder's wheel, removes the inner disc, nuts and hub cap, and adds the rim's barrel with its well and the back of the disc; `withBrake()` adds a matte cast-iron drum and a dark backing plate with the hub boss to the road wheels (spares have none). `src/render/vehicleModel.ts` turns every vehicle's left wheels round so both sides show their outer face; `src/render/trailerView.ts` does the same for the trailers. `src/render/spares.ts`: `mountSpare()` turns the outer face the way its facing says, and its `reversed` option is gone (its three uses, in `lc79Body.ts`, `patrolBody.ts` and `troopyBody.ts`, would have put the nuts against the door). The FJ40's Blender wheel (`fj40Glb.ts`) loses its own dark inner copy and goes through the same step. The studio page gains `spares()` and `wheelsOnly()` for close-ups. No body part moved.
+
+### Tests
+
+New `tests/wheelBack.test.ts` (copied): every vehicle's wheel and both trailers' have no nuts or hub cap on the inner half, are closed from inside, and the road wheel has its brake where the spare has none; `mountSpare` turns the hub cap to each of the six facings. `tests/spares.test.ts` passes unchanged; its helper now gives the body the wheel the game gives it.
