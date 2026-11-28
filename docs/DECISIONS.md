@@ -581,3 +581,28 @@ Fixed in Over the Cape first (its v2.39, where the reasons, the table of where e
 ### Tests
 
 New `tests/wheelBack.test.ts` (copied): every vehicle's wheel and both trailers' have no nuts or hub cap on the inner half, are closed from inside, and the road wheel has its brake where the spare has none; `mountSpare` turns the hub cap to each of the six facings. `tests/spares.test.ts` passes unchanged; its helper now gives the body the wheel the game gives it.
+
+## v0.35: recovery boards in place of the planks
+
+The owner's request in Over the Cape: MaxTrax on every vehicle in place of the two planks, four to a vehicle, placed by default against the front of each tyre with the option of behind. It was built there in v2.40 (placing), v2.41 (the boards stowed on each vehicle) and v2.42 (the tool menu's short label, and the rack-display test). The reasons, the decisions from the grilling and the table of where each stowed part is attached are written up there. The change is carried across here.
+
+**Copied unchanged** (identical here before):
+
+- `src/data/tools.ts`, which defines the three board kinds and which vehicle carries which;
+- `src/sim/tools/planks.ts`, the four boards and the ahead or behind placing;
+- `src/core/toolController.ts`, where up and down choose ahead or behind and left and right steer;
+- `src/render/tools.ts` and the new `src/render/boards.ts`, the laid boards;
+- the new `src/render/stowedBoards.ts` and every vehicle's plank builder;
+- `src/render/vehicleEquipment.ts`, where the 40s' roof spare moved back 0.22 m;
+- `src/render/vehicleModel.ts`;
+- `src/data/controls.ts` and `src/data/toolMenu.ts`;
+- `scripts/studio/studio.ts`.
+
+**Edited the same way in this game's own copies:**
+
+- `src/core/game.ts`: the steering is held while parked in a tool mode, plus the labels and toasts;
+- `src/core/hudState.ts` and `src/ui/hud.ts`: **Boards 4/4** and the prompts;
+- `e2e/m4-tools.spec.ts`: four boards;
+- `tests/helpers/drive.ts`: the scripted crossing climbs out on the boards with both diffs locked.
+
+**Tests.** This game has no CREB washout, so `tests/tools.test.ts` keeps the high-country test gully. It checks that the car fails to cross it, and that one board goes against each tyre, ahead or behind, with the front pair turning with the steering. The CREB climb-out test stays in Over the Cape. Also run: `tests/stowedBoards.test.ts` (copied), `tests/startPress.test.ts`, and `tests/renderGeometry.test.ts`, which now expects a pair per stowed place.

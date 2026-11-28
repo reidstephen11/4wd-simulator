@@ -3,7 +3,6 @@ import { badgeText, plateText } from './patrolLettering';
 import { continuousTube, subdivideSurface, cleanGeometry } from './bodyRefinement';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { VehicleTuning } from '../data/vehicle';
-import { plankTuning } from '../data/tools';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
 import { addPatrolInterior } from './patrolInterior';
 import { patrolColors } from './patrolPaint';
@@ -21,6 +20,7 @@ import {
 } from './bodyShapes';
 import { mirrorHead } from './mirrors';
 import { mountSpare, spareSidewall } from './spares';
+import { buildStowedPair } from './stowedBoards';
 
 /** Panels as `extrudePanel`, with an 18 mm crown on the bonnet top and the thin side skins split finer, so the bow pressed into the sides at the end of `buildPatrolBody` bends them smoothly. */
 function extrudeX(
@@ -1203,43 +1203,13 @@ export function buildPatrolWheel(tuning: VehicleTuning): THREE.BufferGeometry {
   return cleanGeometry(b.build());
 }
 
-/** A recovery board strapped to the roof rack (index 0 on the left). */
+/** Index 0 or 1 of the two stacked pairs of recovery boards on the rack (v2.41; planks before). */
 export function buildPatrolPlank(index: number): THREE.BufferGeometry {
-  const b = new VehicleBuilder();
-  const wood = new THREE.Color('#A9824F');
-  const x = (index === 0 ? -0.6 : 0.6) * WIDEN,
-    y = ROOF + 0.149,
-    z = 0.75;
-  const L = plankTuning.length,
-    W = plankTuning.width;
-  b.block(x, y, z, W, 0.05, L, wood, M.Fabric, Z.Roof);
-  for (let i = 0; i < 4; i++)
-    b.block(
-      x - 0.12 + i * 0.08,
-      y + 0.026,
-      z,
-      0.004,
-      0.003,
-      L - 0.06,
-      wood.clone().multiplyScalar(0.74),
-      M.Fabric,
-      Z.Roof,
-    );
-  for (const dz of [-0.73, 0.92]) {
-    b.block(x, ROOF + 0.09, z + dz, W + 0.02, 0.012, 0.045, black, M.Rubber, Z.Roof);
-    b.block(x, y + 0.03, z + dz, W + 0.01, 0.012, 0.045, black, M.Rubber, Z.Roof);
-    for (const s of [-1, 1])
-      b.block(
-        x + (s * (W + 0.02)) / 2,
-        (y + 0.03 + ROOF + 0.09) / 2,
-        z + dz,
-        0.012,
-        y + 0.03 - (ROOF + 0.09),
-        0.045,
-        black,
-        M.Rubber,
-        Z.Roof,
-      );
-  }
-  return b.build();
+  return buildStowedPair('maxtrax', {
+    x: (index === 0 ? -0.6 : 0.6) * WIDEN,
+    y: ROOF + 0.124,
+    z: 0.75,
+    zone: Z.Roof,
+    supports: [0.75 - 0.73, 0.75 + 0.92],
+  });
 }

@@ -16,22 +16,76 @@ export const winchTuning = {
   behindPenalty: 2.5,
 };
 
-export const plankTuning = {
-  count: 2,
-  length: 2.4,
-  width: 0.3,
-  thickness: 0.07,
+/**
+ * The recovery boards a vehicle carries, by kind (v2.40, in place of two 2.4 m planks). Four
+ * boards ride on the vehicle; each is laid tucked against a tyre. Sizes are the real boards'.
+ * Mass is heavier than a real board (a MaxTrax is under 4 kg) so a spinning tyre on a
+ * ray-cast wheel does not flick it away the moment it touches; grip comes from the surface.
+ */
+export type BoardKind = 'maxtrax' | 'channel' | 'ladder';
+export interface BoardDef {
+  /** What the game calls them. */
+  name: string;
+  length: number;
+  width: number;
+  /** Collision thickness: the board with its teeth or rails. */
+  thickness: number;
   /** Collision width: a little wider than drawn so a ray-cast wheel doesn't slip off the edge. */
-  colliderWidth: 0.42,
-  mass: 45,
-  friction: 1.3,
-  /** Placement distance ahead of the front wheels (m) and angle range. */
-  minDistance: 0.0,
-  maxDistance: 4,
-  defaultDistance: 0.6,
-  maxAngleDeg: 25,
-  adjustSpeed: 1.5,
-  angleSpeedDeg: 30,
+  colliderWidth: number;
+  mass: number;
+  friction: number;
+}
+export const boardKinds: Record<BoardKind, BoardDef> = {
+  /** Moulded orange boards with teeth, about 1.15 by 0.33 m: every civilian vehicle. */
+  maxtrax: {
+    name: 'MaxTrax',
+    length: 1.15,
+    width: 0.33,
+    thickness: 0.07,
+    colliderWidth: 0.42,
+    mass: 20,
+    friction: 1.4,
+  },
+  /** Perforated pressed-steel sand channels in olive drab, the 1980s Army's: Perentie, Unimog. */
+  channel: {
+    name: 'sand channels',
+    length: 1.5,
+    width: 0.3,
+    thickness: 0.06,
+    colliderWidth: 0.4,
+    mass: 30,
+    friction: 1.15,
+  },
+  /**
+   * Perforated aluminium sand ladders, as the Camel Trophy cars carried on the sides of their
+   * racks: the size of the plates drawn there (1.84 by 0.24 m), two rows of slots, a rail
+   * down each edge.
+   */
+  ladder: {
+    name: 'sand ladders',
+    length: 1.84,
+    width: 0.24,
+    thickness: 0.045,
+    colliderWidth: 0.34,
+    mass: 15,
+    friction: 1.0,
+  },
+};
+const boardsByVehicle: Record<string, BoardKind> = {
+  perentie: 'channel',
+  unimog: 'channel',
+  camel: 'ladder',
+};
+/** The kind of board a vehicle carries. */
+export function boardKindOf(vehicleId: string): BoardKind {
+  return boardsByVehicle[vehicleId] ?? 'maxtrax';
+}
+
+/** Placing and fetching the boards. (The name is the planks' it replaced.) */
+export const plankTuning = {
+  count: 4,
+  /** A gap (m) between the board's near end and where the tread meets it. */
+  tuckGap: 0.01,
   pickupRange: 4,
   recallDistance: 150,
 };

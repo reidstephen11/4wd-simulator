@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { VehicleTuning } from '../data/vehicle';
-import { plankTuning } from '../data/tools';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
 import { addHiluxInterior } from './hiluxInterior';
 import { hiluxColors } from './hiluxPaint';
@@ -10,6 +9,7 @@ import { cleanGeometry } from './bodyRefinement';
 import { mirrorHead, stalk } from './mirrors';
 import { GLYPHS, PLATE_WHITE, jerryCan, numberPlate, strokeText } from './bodyKit';
 import { mountSpare } from './spares';
+import { buildStowedPair } from './stowedBoards';
 
 /**
  * Early Toyota Hilux 4WD single cab (1979–83) with the factory styleside tub, in deep
@@ -1371,43 +1371,13 @@ export function buildHiluxWheel(tuning: VehicleTuning): THREE.BufferGeometry {
   return b.build();
 }
 
-/** A recovery board strapped on the ladder rack over the tub (index 0 on the left). */
+/** Index 0 or 1 of the two stacked pairs of recovery boards on the ladder rack over the tub (v2.41; planks before). */
 export function buildHiluxPlank(index: number): THREE.BufferGeometry {
-  const b = new VehicleBuilder();
-  const wood = new THREE.Color('#A9824F');
-  const x = index === 0 ? -0.36 : 0.36,
-    y = RACK_TOP + 0.05,
-    z = 1.36;
-  const L = plankTuning.length,
-    W = plankTuning.width;
-  b.block(x, y, z, W, 0.05, L, wood, M.Fabric, Z.Roof);
-  for (let i = 0; i < 4; i++)
-    b.block(
-      x - 0.12 + i * 0.08,
-      y + 0.026,
-      z,
-      0.004,
-      0.003,
-      L - 0.06,
-      wood.clone().multiplyScalar(0.74),
-      M.Fabric,
-      Z.Roof,
-    );
-  for (const dz of [RACK_Z.front - z, RACK_Z.rear - z]) {
-    b.block(x, y + 0.03, z + dz, W + 0.01, 0.012, 0.045, black, M.Rubber, Z.Roof);
-    b.block(x, RACK_TOP - 0.028, z + dz, W + 0.02, 0.012, 0.045, black, M.Rubber, Z.Roof);
-    for (const s of [-1, 1])
-      b.block(
-        x + (s * (W + 0.02)) / 2,
-        (y + 0.03 + RACK_TOP - 0.028) / 2,
-        z + dz,
-        0.012,
-        y + 0.03 - (RACK_TOP - 0.028),
-        0.045,
-        black,
-        M.Rubber,
-        Z.Roof,
-      );
-  }
-  return b.build();
+  return buildStowedPair('maxtrax', {
+    x: index === 0 ? -0.36 : 0.36,
+    y: RACK_TOP + 0.025,
+    z: 1.36,
+    zone: Z.Roof,
+    supports: [RACK_Z.front, RACK_Z.rear],
+  });
 }

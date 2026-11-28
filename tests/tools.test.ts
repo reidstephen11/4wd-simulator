@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SurfaceId } from '../src/data/surfaces';
-import { floodTuning, plankTuning } from '../src/data/tools';
+import { boardKinds, floodTuning, plankTuning } from '../src/data/tools';
 import { lateAfternoon } from '../src/data/environment';
 import { loadRapier } from '../src/sim/physics';
 import { Simulation } from '../src/sim/sim';
@@ -158,28 +158,28 @@ describe('winch (M4)', () => {
   });
 });
 
-describe('planks and the Washout Gully (M4)', () => {
-  async function gullySetup() {
+describe('recovery boards and the Washout Gully (v0.35; planks until then)', () => {
+  async function gullySetup(back = 5) {
     const R = await loadRapier();
     const world = testWorld();
     const sim = new Simulation(R, world, lateAfternoon);
     const g = world.features.gullies[0];
-    // The mine track crosses the gully near z = 316; start 5 m before it.
+    // The mine track crosses the gully near z = 316; start `back` points before it.
     const track = world.features.tracks.find((t) => t.def.id === 'mine-track')!;
     let k = 0;
     for (let i = 0; i < track.poly.count; i++) if (track.poly.xs[i] < g.def.x) k = i;
-    const s = Math.max(0, k - 5);
+    const s = Math.max(0, k - back);
     const heading = headingOf(track.poly.xs[k] - track.poly.xs[s], track.poly.zs[k] - track.poly.zs[s]);
     const v = sim.addVehicle('p', sim.poseAt(track.poly.xs[s], track.poly.zs[s], heading));
     sim.toolsOf('p').planks.carried = plankTuning.count;
-    // Settle and come to a stop, as a driver would before getting the planks out.
+    // Settle and come to a stop, as a driver would before getting the boards out.
     runSim(sim, 1.5, { handbrake: true });
     if (v.drivetrain.range === 'high') v.toggleRange();
     runSim(sim, 0.5, { handbrake: true });
     return { sim, v, g };
   }
 
-  it('fails to cross the 1.2 m gap without planks', async () => {
+  it('fails to cross the 1.2 m gap', async () => {
     const { sim, v, g } = await gullySetup();
     const p0 = v.body.translation();
     const f = v.forward();
@@ -188,34 +188,40 @@ describe('planks and the Washout Gully (M4)', () => {
     const pilot = new Autopilot(path, 1.4);
     pilot.lowRange = true;
     runSim(sim, 25, () => pilot.input(v, DT));
-    const p = v.body.translation();
-    expect(p.x).toBeLessThan(g.def.x + 4);
+    expect(v.body.translation().x).toBeLessThan(g.def.x + 4);
   });
 
-  it('crosses on planks', async () => {
-    const { sim, v, g } = await gullySetup();
+  it('lays one board against each tyre, ahead or behind, the front pair steered', async () => {
+    const { sim, v } = await gullySetup(14);
     const kit = sim.toolsOf('p').planks;
-    // Line the planks up so their middle sits over the gap.
-    const p = v.body.translation();
-    const frontToGap = Math.abs(g.def.x - p.x) - Math.abs(v.tuning.wheels[0].z);
-    kit.distance = Math.max(0, frontToGap - plankTuning.length / 2 - v.tuning.wheelRadius * 0.6);
+    const probe = sim.probeGroundFor('p');
+    const board = kit.board(v);
+    const hubs = v.tuning.wheels.map((w) => v.localToWorld(w.x, 0, w.z));
+    const f = v.forward();
+    const fl = Math.hypot(f.x, f.z);
+    for (const behind of [false, true]) {
+      kit.setBehind(behind);
+      const poses = kit.previewPoses(v, probe);
+      expect(poses.length).toBe(4);
+      for (const pose of poses) {
+        const near = hubs
+          .map((h) => ({ h, d: Math.hypot(pose.x - h.x, pose.z - h.z) }))
+          .sort((a, b) => a.d - b.d)[0];
+        expect(near.d).toBeGreaterThan(board.length / 2);
+        expect(near.d).toBeLessThan(board.length / 2 + v.tuning.wheelRadius * 0.8);
+        const along = ((pose.x - near.h.x) * f.x + (pose.z - near.h.z) * f.z) / fl;
+        expect(Math.sign(along)).toBe(behind ? -1 : 1);
+      }
+    }
+    kit.setBehind(false);
+    const straight = kit.previewPoses(v, probe);
+    for (const i of [0, 1]) v.wheels[i].steer = 0.3;
+    const steered = kit.previewPoses(v, probe);
+    const turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+    expect(turn(steered[0].yaw, straight[0].yaw)).toBeCloseTo(0.3, 1);
+    expect(turn(steered[2].yaw, straight[2].yaw)).toBeLessThan(0.01);
     expect(sim.placePlanks('p')).toBe(true);
-    runSim(sim, 1, { handbrake: true });
-    // Steer along the planks at a crawl, as a driver would.
-    const mid = kit.placed.map((pl) => pl.body.translation());
-    const cx = (mid[0].x + mid[1].x) / 2;
-    const cz = (mid[0].z + mid[1].z) / 2;
-    const p0 = v.body.translation();
-    const dx = cx - p0.x;
-    const dz = cz - p0.z;
-    const len = Math.hypot(dx, dz);
-    const path: [number, number][] = [];
-    for (let s = 0; s <= len + 15; s += 0.5) path.push([p0.x + (dx / len) * s, p0.z + (dz / len) * s]);
-    const pilot = new Autopilot(path, 1.4);
-    pilot.lowRange = true;
-    runSim(sim, 25, () => pilot.input(v, DT));
-    expect(v.body.translation().x).toBeGreaterThan(g.def.x + 4);
-    expect(v.tiltDeg()).toBeLessThan(45);
+    expect(kit.placed.length).toBe(4);
   });
 });
 
@@ -253,7 +259,7 @@ describe('jack, campsite return and light damage (M4)', () => {
     const pos = v.body.translation();
     expect(Math.hypot(pos.x - hut.reset!.x, pos.z - hut.reset!.z)).toBeLessThan(1);
     expect(v.condition.flood.stalled).toBe(false);
-    expect(sim.toolsOf('p').planks.carried).toBe(2);
+    expect(sim.toolsOf('p').planks.carried).toBe(plankTuning.count);
     expect(sim.toolsOf('p').planks.placed.length).toBe(0);
   });
 
@@ -360,7 +366,7 @@ describe('camp rest and the ground probe (v1.19)', () => {
     for (const plank of sim.toolsOf('p').planks.placed) {
       const c = plank.body.translation();
       const ground = world.terrain.heightAt(c.x, c.z);
-      expect(probe(c.x, c.z, ground + 1)).toBeGreaterThan(ground + plankTuning.thickness * 0.5);
+      expect(probe(c.x, c.z, ground + 1)).toBeGreaterThan(ground + boardKinds.maxtrax.thickness * 0.5);
     }
     // Its own body is left out: the probe under the car reads the ground, not the roof.
     const p = v.body.translation();

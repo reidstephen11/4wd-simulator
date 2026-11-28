@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { VehicleTuning } from '../data/vehicle';
-import { plankTuning } from '../data/tools';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
 import { armyPlate } from './bodyKit';
 import { mirrorHead } from './mirrors';
@@ -40,6 +39,7 @@ import {
   bonnetTop,
 } from './unimogLayout';
 import { mountSpare } from './spares';
+import { buildStowedPair } from './stowedBoards';
 
 /**
  * Unimog UL1700L cargo truck in Australian Army green, with an Army plate (41-108), laid
@@ -978,33 +978,13 @@ export function buildUnimogWheel(tuning: VehicleTuning): THREE.BufferGeometry {
   return cleanGeometry(b.build());
 }
 
-/** Recovery boards on external support bows with closed straps. */
+/** Index 0 or 1 of the two stacked pairs of recovery boards on the rack: steel sand channels, as the 1980s Army carried (v2.41; planks before). */
 export function buildUnimogPlank(index: number): THREE.BufferGeometry {
-  const b = new VehicleBuilder(),
-    wood = new THREE.Color('#A9824F'),
-    x = index === 0 ? -0.45 : 0.45,
-    y = BOARD_Y,
-    z = BOARD_Z,
-    L = plankTuning.length,
-    W = plankTuning.width;
-  b.block(x, y, z, W, 0.05, L, wood, M.Fabric, Z.Roof);
-  for (let i = 0; i < 4; i++)
-    b.block(
-      x - 0.12 + i * 0.08,
-      y + 0.026,
-      z,
-      0.004,
-      0.003,
-      L - 0.06,
-      wood.clone().multiplyScalar(0.74),
-      M.Fabric,
-      Z.Roof,
-    );
-  for (const zz of BOARD_STRAPS) {
-    b.block(x, y + 0.03, zz, W + 0.02, 0.012, 0.045, black, M.Rubber, Z.Roof);
-    for (const side of [-1, 1])
-      b.block(x + (side * (W + 0.02)) / 2, y - 0.018, zz, 0.012, 0.1, 0.045, black, M.Rubber, Z.Roof);
-    b.block(x, y - 0.06, zz, W + 0.03, 0.012, 0.045, black, M.Rubber, Z.Roof);
-  }
-  return cleanGeometry(b.build());
+  return buildStowedPair('channel', {
+    x: index === 0 ? -0.45 : 0.45,
+    y: BOARD_Y - 0.025,
+    z: BOARD_Z,
+    zone: Z.Roof,
+    supports: BOARD_STRAPS,
+  });
 }

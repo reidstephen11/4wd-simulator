@@ -153,6 +153,8 @@ declare global {
       bounds(): { min: number[]; max: number[]; hubs: number[][]; ground: number };
       /** The spare wheels the body mounted: hub, facing and size, in the vehicle frame. */
       spares(): (Pick<MountedSpare, 'facing' | 'halfWidth' | 'radius'> & { position: number[] })[];
+      /** The stowed recovery boards' box (min, max), for framing a close-up of them. */
+      boards(): { min: number[]; max: number[] };
       /** Draw only the road wheels (true) or everything again (false), for looking at a wheel's faces. */
       wheelsOnly(on: boolean): void;
       ready: boolean;
@@ -229,6 +231,10 @@ window.studio = {
       radius: s.radius,
       position: s.position.toArray(),
     }));
+  },
+  boards() {
+    const box = new THREE.Box3().setFromObject(model.rackPlanks);
+    return { min: box.min.toArray(), max: box.max.toArray() };
   },
   wheelsOnly(on: boolean) {
     model.root.traverse((o) => {

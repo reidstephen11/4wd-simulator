@@ -86,6 +86,7 @@ import { touchTuning } from '../data/touch';
 import { PaperMap } from '../ui/paperMap';
 import { Fade, PauseMenu, showGearboxSetting, type PauseStatusCell } from '../ui/menus';
 import { HistoryCard, ResultCard, type ResultButton } from '../ui/episodeCards';
+import { plankTuning } from '../data/tools';
 import { FreeCamera } from '../debug/freeCamera';
 import { DebugOverlay } from '../debug/overlay';
 import { DebugTools } from '../debug/debugTools';
@@ -263,6 +264,9 @@ export class Game {
     this.world.features.trackDistance[this.world.terrain.index(x, z)];
   /** `?bench` times every refresh, so it runs without the frame cap. */
   private readonly benchMode = new URLSearchParams(location.search).has('bench');
+  /** The steering last driven with, and the steering held while parked in a tool mode or menu. */
+  private lastSteer = 0;
+  private heldSteer: number | null = null;
   /** Main-thread time spent in three.js rendering per frame (ms, smoothed). */
   sceneMs = 0;
   /** Called when settings change (audio hooks in here). */
@@ -1010,7 +1014,7 @@ export class Game {
     cells.push({
       label: 'On board',
       value: plural(c.spares, 'spare'),
-      note: `${plural(c.plugs, 'plug')} · ${plural(planks, 'plank')}`,
+      note: `${plural(c.plugs, 'plug')} · ${plural(planks, 'board')}`,
     });
     if (this.ghostTrace) {
       const gap = Math.round(this.ghostBehind);
@@ -1200,10 +1204,10 @@ export class Game {
     const refuel = this.sim.refuelOption(LOCAL_VEHICLE);
     const planks: ToolOption =
       t.planks.carried > 0
-        ? { id: 'planks', label: 'Place planks', icon: 'planks', enabled: true }
+        ? { id: 'planks', label: 'Place recovery boards', icon: 'planks', enabled: true }
         : t.planks.canRecall(v)
-          ? { id: 'recall', label: 'Recall planks', icon: 'planks', enabled: true }
-          : { id: 'planks', label: 'Planks are out', icon: 'planks', enabled: false };
+          ? { id: 'recall', label: 'Recall recovery boards', icon: 'planks', enabled: true }
+          : { id: 'planks', label: 'Recovery boards are out', icon: 'planks', enabled: false };
     const hitch = this.sim.hitchOption(LOCAL_VEHICLE);
     const nearbyTrailer = this.sim.nearbyTrailer(LOCAL_VEHICLE);
     const cargo: ToolOption[] = [];
@@ -1384,7 +1388,7 @@ export class Game {
       if (!this.sim.startDig(LOCAL_VEHICLE))
         this.hud.toast('Stop in shallow mud or sand on level ground first');
     } else if (id === 'winch' && !this.tool.startWinchTarget()) this.hud.toast('No anchor in reach');
-    else if (id === 'planks') this.tool.startPlanks();
+    else if (id === 'planks') this.tool.startPlanks(this.heldSteer ?? this.lastSteer);
     else if (id === 'recall') this.sim.recallPlanks(LOCAL_VEHICLE);
     else if (id === 'detach') this.sim.detachWinch(LOCAL_VEHICLE);
     else if (id === 'unhitch' && !this.sim.unhitchTrailer(LOCAL_VEHICLE))
@@ -1412,13 +1416,15 @@ export class Game {
         this.hud.toast('No anchor in reach');
         break;
       case 'planksPlaced':
-        this.hud.toast('Planks down');
+        this.hud.toast('Boards down');
         break;
       case 'planksPickedUp':
-        this.hud.toast(`Planks back on the rack (${this.sim.toolsOf(LOCAL_VEHICLE).planks.carried}/2)`);
+        this.hud.toast(
+          `Boards back on the car (${this.sim.toolsOf(LOCAL_VEHICLE).planks.carried}/${plankTuning.count})`,
+        );
         break;
       case 'planksRecalled':
-        this.hud.toast('Planks recalled');
+        this.hud.toast('Boards recalled');
         break;
       case 'righted':
         this.hud.toast('Back on its wheels');
@@ -1674,18 +1680,22 @@ export class Game {
     }
     if (this.scriptedInput) Object.assign(inp, this.scriptedInput);
     if (this.autopilot) Object.assign(inp, this.autopilot.input(this.vehicle, dt));
-    // Park on the handbrake while placing planks, choosing an anchor or in the tool menu.
+    // Park on the handbrake while placing boards, choosing an anchor or in the tool menu. The
+    // wheels stay steered as they were, so the front boards go down the way they point.
     if (this.tool.mode !== 'drive' || this.toolMenu.isOpen) {
+      this.heldSteer ??= this.lastSteer;
+      if (this.tool.mode === 'plankPlace') this.heldSteer = this.tool.steer;
       inp.throttle = 0;
       inp.brake = 0;
-      inp.steer = 0;
+      inp.steer = this.heldSteer;
       inp.handbrake = true;
       inp.winchAttach = false;
       inp.interact = false;
       inp.toggleFrontDiff = false;
       inp.toggleRearDiff = false;
       inp.togglePrecision = false;
-    }
+    } else this.heldSteer = null;
+    this.lastSteer = inp.steer;
     this.inputs.set(LOCAL_VEHICLE, inp);
     this.trafficCars.snapshot();
     this.sim.step(this.inputs, dt);
@@ -2204,7 +2214,7 @@ export class Game {
       const fl = v.condition.flood;
       this.overlay.setLines([
         ...(this.debugTools?.update(v) ?? []),
-        `winch ${w.anchor ? `${w.anchor.label} ${w.length.toFixed(1)} m ${(w.tension / 1000).toFixed(1)} kN` : 'off'}  planks ${tools.planks.carried}/2  jack ${tools.jack.state}`,
+        `winch ${w.anchor ? `${w.anchor.label} ${w.length.toFixed(1)} m ${(w.tension / 1000).toFixed(1)} kN` : 'off'}  boards ${tools.planks.carried}/${plankTuning.count}  jack ${tools.jack.state}`,
         `flood ${fl.timer.toFixed(1)} s${fl.stalled ? ' STALLED' : ''}  dirt ${v.condition.dirt.sides.toFixed(2)}  dents ${v.condition.dents.length}  mode ${this.tool.mode}`,
         `cpu ${(this.loop.timings.sim + this.loop.timings.render).toFixed(1)} ms: sim ${this.loop.timings.sim.toFixed(1)} ms (${this.loop.timings.steps.toFixed(1)} steps)  frame ${this.loop.timings.render.toFixed(1)} ms (three.js ${this.sceneMs.toFixed(1)} ms)  resolution ${Math.round(this.view.resolutionScale * 100)}%`,
         audioLine(this.audio),

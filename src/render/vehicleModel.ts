@@ -342,8 +342,9 @@ export class VehicleModel {
   /** Each carried board and its straps disappear when that board is placed. */
   setPlanksOnRack(count: number): void {
     this.rackPlanks.visible = count > 0;
+    // Each stowed place holds a pair of the four boards.
     this.rackPlanks.children.forEach((plank, index) => {
-      plank.visible = index < count;
+      plank.visible = index < Math.ceil(count / 2);
     });
   }
 

@@ -1,7 +1,7 @@
 import type { ControllerType } from '../data/controllers';
 import { glyphsFor } from '../data/controls';
 import { defaultTouchDrive, type TouchDriveScheme } from '../data/touch';
-import { floodTuning } from '../data/tools';
+import { floodTuning, plankTuning } from '../data/tools';
 import type { Device } from '../sim/input/inputManager';
 import { gearLabel } from '../sim/vehicle/drivetrain';
 import type { VehicleTools } from '../sim/tools/tools';
@@ -215,9 +215,9 @@ export function buildHudState(i: HudInputs): HudState {
 
   if (i.mode === 'plankPlace') {
     prompts.push(
-      { keys: kb ? 'W / S' : touch ? 'Stick ↕' : 'L-stick ↕', text: 'Move planks' },
-      { keys: kb ? 'A / D' : touch ? 'Stick ↔' : 'L-stick ↔', text: 'Turn planks' },
-      { keys: g.confirm ?? 'E', text: 'Place planks' },
+      { keys: kb ? 'W / S' : touch ? 'Stick ↕' : 'L-stick ↕', text: 'Ahead of / behind the tyres' },
+      { keys: kb ? 'A / D' : touch ? 'Stick ↔' : 'L-stick ↔', text: 'Steer the front wheels' },
+      { keys: g.confirm ?? 'E', text: 'Place boards' },
       { keys: g.back ?? 'Esc', text: 'Cancel' },
     );
   } else if (i.mode === 'winchTarget') {
@@ -301,7 +301,7 @@ export function buildHudState(i: HudInputs): HudState {
     if (i.trailer?.tipped) prompts.push({ keys: '!', text: 'The trailer has tipped over' });
     else if (i.trailer?.jackknifed)
       prompts.push({ keys: '!', text: 'Jackknifed — pull forward to straighten the trailer' });
-    if (t.planks.inReach(v).length > 0) prompts.push({ keys: g.interact ?? 'E', text: 'Pick up planks' });
+    if (t.planks.inReach(v).length > 0) prompts.push({ keys: g.interact ?? 'E', text: 'Pick up boards' });
     else if (i.hitch?.kind === 'hitch')
       prompts.push(
         i.hitch.possible
@@ -458,7 +458,7 @@ export function buildHudState(i: HudInputs): HudState {
     lights: v.lights,
     courseHint,
     planksCarried: t.planks.carried,
-    planksTotal: 2,
+    planksTotal: plankTuning.count,
     winchAttached: t.winch.attached,
     winchDoubleLine: t.winch.doubleLine,
     treeProtector: t.winch.treeProtector,

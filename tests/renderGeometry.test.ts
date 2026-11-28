@@ -123,12 +123,15 @@ describe('graphics geometry regression', () => {
     expect(model.suspension.axles[1].position.y).toBeCloseTo(-0.005);
     expect(model.suspension.axles[1].rotation.z).toBeGreaterThan(0);
     expect(model.suspension.axles.map((axle) => axle.position.z)).toEqual([-1.15, 1.15]);
+    // Each of the two stowed places holds a pair of the four boards (v2.40).
     model.setPlanksOnRack(1);
     expect(model.rackPlanks.children.filter((plank) => plank.visible)).toHaveLength(1);
     model.setPlanksOnRack(0);
     expect(model.rackPlanks.visible).toBe(false);
     model.setPlanksOnRack(2);
     expect(model.rackPlanks.visible).toBe(true);
+    expect(model.rackPlanks.children.filter((plank) => plank.visible)).toHaveLength(1);
+    model.setPlanksOnRack(4);
     expect(model.rackPlanks.children.filter((plank) => plank.visible)).toHaveLength(2);
   });
 
