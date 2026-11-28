@@ -133,7 +133,8 @@ export async function drivePath(world: World, path: Path, o: PathDriveOptions = 
           command = { ...command, throttle: 0, brake: 0.7, steer: 0, handbrake: false };
       }
       for (const axle of ['front', 'rear'] as const)
-        if (v.differentials[axle] !== (crawl && !o.open) && Math.abs(v.speed) < 1.3) v.toggleDiff(axle);
+        if (v.differentials[axle] !== ((crawl && !o.open) || !!bridge?.placed) && Math.abs(v.speed) < 1.3)
+          v.toggleDiff(axle);
       inputs.set('p', command);
       sim.step(inputs, DT);
       if (v.tiltDeg() > tilt) worst = [v.position.x, v.position.z];

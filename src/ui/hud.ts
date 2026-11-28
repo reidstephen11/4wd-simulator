@@ -228,7 +228,7 @@ export class Hud {
         <div class="status-park" title="Handbrake on: Space / □">P</div>
         <div class="status-item status-lights" title="Headlights: N / L1 menu">${icons.headlight}</div>
         <div class="status-item status-damage" title="Damage"></div>
-        <div class="status-item status-planks" title="Recovery planks on board">${icons.planks}<span class="status-label">Planks</span><span class="status-planks-count">2/2</span></div>
+        <div class="status-item status-planks" title="Recovery boards on board">${icons.planks}<span class="status-label">Boards</span><span class="status-planks-count">4/4</span></div>
         <div class="status-item status-winch" title="Winch attached">${icons.winch}</div>
         <div class="status-item status-engine" title="Engine flooding">${icons.engine}</div>
       </div>

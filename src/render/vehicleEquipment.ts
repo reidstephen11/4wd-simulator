@@ -1,5 +1,5 @@
 import { jerryCan, numberPlate } from './bodyKit';
-import { ROUND_BEND, continuousTube, cleanGeometry } from './bodyRefinement';
+import { ROUND_BEND, continuousTube } from './bodyRefinement';
 import * as THREE from 'three';
 import type { VehicleTuning } from '../data/vehicle';
 import { FJ40_BODY_LIFT, FJ40_SNORKEL_HEAD } from '../data/vehicles';
@@ -7,6 +7,8 @@ import { pal } from './colors';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
 import { HW, NOSE, ROOF, TAIL } from './vehicleBody';
 import { mountSpare, spareSidewall } from './spares';
+import { buildStowedPair } from './stowedBoards';
+import { boardKinds } from '../data/tools';
 
 /** The rack was laid out on a roof at 1.64 m; it rides on the lower hardtop by this much. */
 const rackDrop = () => ROOF - 1.64;
@@ -354,10 +356,9 @@ function rearDoorGear(b: VehicleBuilder, wheel: THREE.BufferGeometry): void {
 /**
  * The second spare lying flat on the roof rack, held by the same centre clamp it had on
  * the bonnet. The basket is already full: recovery boards down the left and centre, a
- * toolbox and a canvas roll on the right. The plate sits on the boards, left of the roll
- * and behind the driver's eye, so the lower hub is inside the plate rather than in the
- * boards. A spine in the slot between the boards carries it from the deck, which is what
- * shows once the boards are put down on a crossing. The door spare is unchanged.
+ * toolbox and a canvas roll on the right. Until v2.41 the plate sat on the 2.4 m planks; the
+ * stacked pairs of boards are shorter and taller, so they stand ahead of the spare and its
+ * plate sits on the deck's slats, 0.22 m further back than before. The door spare is unchanged.
  */
 function roofSpare(
   b: VehicleBuilder,
@@ -372,19 +373,14 @@ function roofSpare(
   const width = tuning.drawnWheels?.width ?? tuning.wheelWidth;
   const drop = rackDrop();
   const x = -0.24;
-  const z = 1.02;
-  const plankTop = 1.81 + drop + 0.0275;
+  const z = 1.24;
   const deck = 1.77 + drop + 0.0125;
   const plateH = 0.058;
-  const plateBottom = plankTop + 0.006;
+  const plateBottom = deck + 0.001;
   const base = plateBottom + plateH;
   // The tyre's sidewall rests on the plate, 4 mm clear; the hub caps sink into its middle.
   const hubY = base + spareSidewall(wheel) + 0.004;
   const top = clamp ? hubY + clamp.above : hubY + width / 2 + 0.044;
-  // The slot between the boards is only 60 mm, centred at x -0.28.
-  const spineTop = plateBottom + 0.012;
-  const spineH = spineTop - deck;
-  b.block(-0.28, deck + spineH / 2, z, 0.036, spineH, 0.32, bar, M.Metal, Z.Roof, 0.004);
   const plate = clamp?.plate ?? 0.4;
   b.block(x, plateBottom + plateH / 2, z, plate, plateH, plate, bar, M.Metal, Z.Roof, 0.008);
   b.tag = Z.Roof;
@@ -616,33 +612,17 @@ export function addFj40GlbEquipment(
   b.pop();
 }
 
+/** Index 0 or 1 of the two stacked pairs of recovery boards on the rack (v2.41; planks before). */
 export function buildRackPlank(index: number): THREE.BufferGeometry {
-  const b = new VehicleBuilder();
-  b.push().translate(0, rackDrop(), 0);
-  const wood = pal('barkOchre');
-  const x = index === 0 ? -0.46 : -0.1;
-  // 2.4 m long, from z -0.48 to 1.92: inside the rack's end rails (-0.53 and 1.97).
-  const mid = 0.72;
-  b.block(x, 1.81, mid, 0.3, 0.055, 2.4, wood, M.Fabric, Z.Roof);
-  for (let i = 0; i < 4; i++)
-    b.block(
-      x - 0.12 + i * 0.075,
-      1.84,
-      mid,
-      0.004,
-      0.003,
-      2.34,
-      wood.clone().multiplyScalar(0.74),
-      M.Fabric,
-      Z.Roof,
-    );
-  // Each strap goes round the board and the cross slat under it (slats at z -0.03 and 1.37).
-  for (const z of [-0.03, 1.37]) {
-    b.block(x, 1.846, z, 0.305, 0.015, 0.045, black, M.Rubber, Z.Roof);
-    for (const side of [-1, 1]) b.block(x + side * 0.156, 1.8, z, 0.012, 0.1, 0.045, black, M.Rubber, Z.Roof);
-    b.block(x, 1.752, z, 0.325, 0.012, 0.045, black, M.Rubber, Z.Roof);
-    b.block(x + 0.13, 1.855, z, 0.035, 0.012, 0.055, steel, M.Metal, Z.Roof);
-  }
-  b.pop();
-  return cleanGeometry(b.build());
+  // Ahead of the roof spare, 2 cm inside the front rail, on rails across the slats at z -0.23
+  // and 0.57 (the slats are 0.2 m apart from -0.43); 0.37 m apart, as the boards are 0.33 m
+  // wide (the planks were 0.3). The deck's slats are 25 mm deep, their tops at 1.7825.
+  const g = buildStowedPair('maxtrax', {
+    x: index === 0 ? -0.46 : -0.09,
+    y: 1.7825,
+    z: rackDeck.z0 + 0.03 + boardKinds.maxtrax.length / 2,
+    zone: Z.Roof,
+    supports: [-0.23, 0.57],
+  });
+  return g.translate(0, rackDrop(), 0);
 }

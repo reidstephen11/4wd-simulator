@@ -1,16 +1,17 @@
-import { plankTuning } from '../data/tools';
 import type { InputManager } from '../sim/input/inputManager';
 import type { Simulation } from '../sim/sim';
 
 export type ToolMode = 'drive' | 'plankPlace' | 'winchTarget';
 
 /**
- * Game-side state for tool modes (SPEC §7): placing planks (nudge distance and angle,
- * then confirm) and choosing a winch anchor by hand. While a mode is active the
+ * Game-side state for tool modes (SPEC §7): placing the recovery boards (ahead of the tyres
+ * or behind them, then confirm) and choosing a winch anchor by hand. While a mode is active the
  * vehicle is held on the handbrake and steering keys drive the mode instead.
  */
 export class ToolController {
   mode: ToolMode = 'drive';
+  /** Steering (−1..1) held on the stopped car while placing boards: left and right turn it. */
+  steer = 0;
   /** The press that opened the chooser is still in this frame's input: don't let it confirm. */
   private fresh = false;
 
@@ -24,11 +25,13 @@ export class ToolController {
     return this.sim.toolsOf(this.vehicleId);
   }
 
-  startPlanks(): boolean {
+  startPlanks(steer = 0): boolean {
     const t = this.tools;
     if (t.planks.carried <= 0) return false;
     this.cancel();
+    this.steer = steer;
     t.planks.previewing = true;
+    t.planks.setBehind(false);
     this.mode = 'plankPlace';
     return true;
   }
@@ -104,9 +107,12 @@ export class ToolController {
     }
     const stick = inp.stick();
     if (this.mode === 'plankPlace') {
-      const fwd = (inp.held('menuUp') ? 1 : 0) - (inp.held('menuDown') ? 1 : 0) - stick.y;
+      // Left and right turn the front wheels (the front boards follow) and leave them there.
       const turn = (inp.held('menuRight') ? 1 : 0) - (inp.held('menuLeft') ? 1 : 0) + stick.x;
-      this.tools.planks.adjust(fwd * plankTuning.adjustSpeed * dt, turn * plankTuning.angleSpeedDeg * dt);
+      this.steer = Math.max(-1, Math.min(1, this.steer + turn * 0.8 * dt));
+      // Up: ahead of the tyres; down: behind them, for backing out.
+      if (inp.pressed('menuUp') || stick.y < -0.5) this.tools.planks.setBehind(false);
+      else if (inp.pressed('menuDown') || stick.y > 0.5) this.tools.planks.setBehind(true);
     } else if (this.mode === 'winchTarget') {
       const t = this.tools;
       const n = t.targeting?.length ?? 0;

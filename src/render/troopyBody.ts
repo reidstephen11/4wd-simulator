@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { VehicleTuning } from '../data/vehicle';
-import { plankTuning } from '../data/tools';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
 import { addTroopyInterior, type SeventyCabFit } from './troopyInterior';
 import { vehicles } from '../data/vehicles';
@@ -90,6 +89,7 @@ function extrudeX(
 }
 import { cleanGeometry, continuousTube, ROUND_BEND, subdivideSurface } from './bodyRefinement';
 import { mountSpare, spareSidewall } from './spares';
+import { buildStowedPair } from './stowedBoards';
 
 /**
  * 75 Series Troop Carrier body: a front clip with round-shouldered guards, rounded front
@@ -1379,33 +1379,14 @@ export function buildTroopyWheel(tuning: VehicleTuning): THREE.BufferGeometry {
   return cleanGeometry(b.build());
 }
 
-/** A recovery board strapped along the roof rack (index 0 on the left). */
+/** Index 0 or 1 of the two stacked pairs of recovery boards on the rack (v2.41; planks before). */
 export function buildTroopyPlank(index: number): THREE.BufferGeometry {
-  const b = new VehicleBuilder();
-  const wood = new THREE.Color('#A9824F');
-  const x = index === 0 ? -0.6 : 0.6,
-    y = RACK.y + 0.04,
-    z = (RACK.front + RACK.back) / 2;
-  const L = plankTuning.length,
-    W = plankTuning.width;
-  b.block(x, y, z, W, 0.05, L, wood, M.Fabric, Z.Roof);
-  for (let i = 0; i < 4; i++)
-    b.block(
-      x - 0.12 + i * 0.08,
-      y + 0.026,
-      z,
-      0.004,
-      0.003,
-      L - 0.06,
-      wood.clone().multiplyScalar(0.74),
-      M.Fabric,
-      Z.Roof,
-    );
-  for (const dz of [-0.8075, 0.7625]) {
-    b.block(x, y + 0.03, z + dz, W + 0.01, 0.012, 0.045, black, M.Rubber, Z.Roof);
-    for (const s of [-1, 1])
-      b.block(x + s * (W / 2 + 0.006), y - 0.014, z + dz, 0.012, 0.1, 0.045, black, M.Rubber, Z.Roof);
-    b.block(x, y - 0.058, z + dz, W + 0.03, 0.012, 0.045, black, M.Rubber, Z.Roof);
-  }
-  return cleanGeometry(b.build());
+  const z = (RACK.front + RACK.back) / 2;
+  return buildStowedPair('maxtrax', {
+    x: index === 0 ? -0.6 : 0.6,
+    y: RACK.y + 0.015,
+    z,
+    zone: Z.Roof,
+    supports: [z - 0.8075, z + 0.7625],
+  });
 }

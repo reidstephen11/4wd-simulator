@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { VehicleTuning } from '../data/vehicle';
-import { plankTuning } from '../data/tools';
+import { boardKinds } from '../data/tools';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
 import { xtracabColors } from './xtracabPaint';
 import { extrudeX, extrudeZ, frontPane, inset, rounded, sidePane, sideShape, type Vtx } from './bodyShapes';
@@ -11,6 +11,7 @@ import { mountSpare } from './spares';
 import { addXtracabInterior } from './xtracabInterior';
 import { frontBar, rearBar, rollBar, towTongue, winch } from './xtracabGear';
 import { AXLE, BED, F, SIDE } from './xtracabLayout';
+import { buildStowedPair } from './stowedBoards';
 
 /**
  * 1985 Toyota Pickup (Hilux) SR5 Xtracab 4x4 in gloss black, left-hand drive: a flat bonnet
@@ -970,64 +971,15 @@ export function buildXtracabWheel(tuning: VehicleTuning): THREE.BufferGeometry {
 }
 
 /**
- * A recovery board in the bed, on the left: index 0 underneath, index 1 lying on it. The
- * boards are 2.4 m long and the bed 1.9 m, so the pair stands with its front end on the floor
- * against the front wall and rests on the tailgate's top edge, its tail out over the back, as
- * timber is carried in a short bed; each board has its own strap down to the floor.
+ * Index 0 or 1 of the two pairs of recovery boards (v2.41; planks before): lying flat on the
+ * bed floor at the front wall, the second pair stacked on the first, on two pins.
  */
 export function buildXtracabPlank(index: number): THREE.BufferGeometry {
-  const b = new VehicleBuilder();
-  const wood = new THREE.Color('#A9824F');
-  const L = plankTuning.length,
-    W = plankTuning.width,
-    T = 0.05;
-  const x = -0.3;
-  const z0 = BED.front + 0.05,
-    y0 = BED.floor + 0.022,
-    z1 = BED.back - 0.015,
-    y1 = BED.rail + 0.004;
-  // The lower board's underside runs from the floor at the front wall to the tailgate's top;
-  // the upper one lies 12 mm above it, clear of the lower one's strap.
-  const slope = Math.atan2(y1 - y0, z1 - z0);
-  const lift = index * (T + 0.012);
-  b.push().translate(x, y0, z0).rotate(-slope, 0, 0);
-  b.block(0, lift + T / 2, L / 2, W, T, L, wood, M.Fabric, Z.Rear);
-  for (let i = 0; i < 4; i++)
-    b.block(
-      -0.12 + i * 0.08,
-      lift + T + 0.001,
-      L / 2,
-      0.004,
-      0.003,
-      L - 0.06,
-      wood.clone().multiplyScalar(0.74),
-      M.Fabric,
-      Z.Rear,
-    );
-  // Straps over the board, down to a tie-down ring bolted to the floor each side: one on the
-  // lower board, and two on the upper board that go over both (one near the tailgate).
-  const half = (W + 0.016 + index * 0.02) / 2;
-  const straps = index === 0 ? [0.55] : [0.95, 1.72];
-  for (const along of straps)
-    b.block(0, lift + T + 0.005, along, 2 * half, 0.008, 0.04, black, M.Rubber, Z.Rear);
-  b.pop();
-  for (const along of straps) {
-    const sz = z0 + along * Math.cos(slope) - (lift + T) * Math.sin(slope),
-      sy = y0 + along * Math.sin(slope) + (lift + T) * Math.cos(slope);
-    for (const s of [-1, 1]) {
-      b.block(
-        x + s * half,
-        (sy + BED.floor + 0.012) / 2,
-        sz,
-        0.008,
-        sy - BED.floor - 0.012,
-        0.04,
-        black,
-        M.Rubber,
-        Z.Rear,
-      );
-      b.block(x + s * half, BED.floor + 0.022, sz, 0.03, 0.02, 0.05, steel, M.Metal, Z.Rear);
-    }
-  }
-  return b.build();
+  return buildStowedPair('maxtrax', {
+    x: -0.3,
+    y: BED.floor,
+    z: BED.front + 0.05 + boardKinds.maxtrax.length / 2,
+    zone: Z.Rear,
+    below: index * 2,
+  });
 }

@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import type { VehicleTuning } from '../data/vehicle';
 import { LC79_CAB_LIFT } from '../data/lc79';
-import { plankTuning } from '../data/tools';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
 import { addTroopyInterior } from './troopyInterior';
 import { lc79Colors } from './lc79Paint';
@@ -10,6 +9,7 @@ import { mirrorHead } from './mirrors';
 import { BADGE_GLYPHS, GLYPHS, PLATE_WHITE, numberPlate, strokeText } from './bodyKit';
 import { cleanGeometry, continuousTube, subdivideSurface } from './bodyRefinement';
 import { mountSpare, spareSidewall } from './spares';
+import { buildStowedPair } from './stowedBoards';
 
 /**
  * LandCruiser 79 single cab, built up: the 70 Series cab and front clip on a 4 inch lift,
@@ -1290,35 +1290,14 @@ export function buildLc79Wheel(tuning: VehicleTuning): THREE.BufferGeometry {
   return cleanGeometry(b.build());
 }
 
-/** A recovery board strapped to the canopy's roof rack (index 0 on the left). */
+/** Index 0 or 1 of the two stacked pairs of recovery boards out by the rack's rails, clear of the spare (v2.41; planks before). */
 export function buildLc79Plank(index: number): THREE.BufferGeometry {
-  const b = new VehicleBuilder();
-  const board = new THREE.Color('#C7742E');
-  // Out by the rails, clear of the spare; the boards are longer than the rack, so their
-  // ends overhang a little at the front and over the spare at the back.
-  const x = index === 0 ? -0.68 : 0.68,
-    y = RACK.y + 0.04,
-    z = (CAN.front + CAN.back) / 2;
-  const L = plankTuning.length,
-    W = plankTuning.width;
-  b.block(x, y, z, W, 0.05, L, board, M.Fabric, Z.Roof);
-  for (let i = 0; i < 4; i++)
-    b.block(
-      x - 0.12 + i * 0.08,
-      y + 0.026,
-      z,
-      0.004,
-      0.003,
-      L - 0.06,
-      board.clone().multiplyScalar(0.74),
-      M.Fabric,
-      Z.Roof,
-    );
-  for (const dz of [-0.5866666667, 0.5866666667]) {
-    b.block(x, y + 0.03, z + dz, W + 0.01, 0.012, 0.045, black, M.Rubber, Z.Roof);
-    for (const s of [-1, 1])
-      b.block(x + (s * (W + 0.02)) / 2, y - 0.025, z + dz, 0.012, 0.11, 0.045, black, M.Rubber, Z.Roof);
-    b.block(x, y - 0.074, z + dz, W + 0.03, 0.012, 0.045, black, M.Rubber, Z.Roof);
-  }
-  return cleanGeometry(b.build());
+  const z = (CAN.front + CAN.back) / 2;
+  return buildStowedPair('maxtrax', {
+    x: index === 0 ? -0.68 : 0.68,
+    y: RACK.y + 0.015,
+    z,
+    zone: Z.Roof,
+    supports: [z - 0.5866666667, z + 0.5866666667],
+  });
 }

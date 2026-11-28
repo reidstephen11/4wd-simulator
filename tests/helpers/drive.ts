@@ -11,7 +11,6 @@ import type { World } from '../../src/sim/world/world';
 import type { GullyDef } from '../../src/sim/world/mapTypes';
 import { RutDepth } from '../../src/sim/world/rutDepth';
 import { TyreMarkStore, TyreTrail, trailWheels } from '../../src/sim/world/tyreMarks';
-import { plankTuning } from '../../src/data/tools';
 
 /** Scripted test drives along a world's tracks, shared by the obstacle tests (and free of Vitest, so dev scripts can use them). */
 export const DT = 1 / 60;
@@ -192,14 +191,16 @@ export class WinchRecovery {
 }
 
 /**
- * Bridging a washout as a player does it: stop short of the gap, square up, lay the two
- * planks across it under the wheels and crawl over. `update` takes the driver's command and
- * returns the one to use this step.
+ * Getting over a washout as a player does it with recovery boards (v2.40; until then the
+ * planks bridged it): drive in square on, and when the front wheels drop into the gap and
+ * stick against the far wall, stop, lock both diffs, lay the boards against the tyres and climb
+ * out on them. `update` takes the driver's command and returns the one to use this step.
  */
 export class PlankCrossing {
-  /** Whether the planks went down. */
+  /** Whether the boards went down. */
   placed = false;
-  private stopped = 0;
+  private stuck = 0;
+  private settling = 0;
 
   constructor(
     private readonly sim: Simulation,
@@ -225,15 +226,22 @@ export class PlankCrossing {
   update(command: VehicleInput, dt: number): VehicleInput {
     if (this.placed) return command;
     const gap = this.frontToGap();
-    if (gap > plankTuning.length / 2 + 1.2 || gap < 0) return command;
-    // Pull up and stop.
-    this.stopped = Math.abs(this.v.speed) < 0.25 ? this.stopped + dt : 0;
-    if (this.stopped < 1) return { ...command, throttle: 0, brake: 1, handbrake: true };
-    const kit = this.sim.toolsOf(this.v.id).planks;
-    kit.angleDeg = 0;
-    kit.distance = Math.max(0, gap - plankTuning.length / 2 - this.v.tuning.wheelRadius * 0.6);
-    this.placed = this.sim.placePlanks(this.v.id);
-    return { ...command, throttle: 0, brake: 1, handbrake: true };
+    // Stuck with the front wheels at the gap: a second or two at a standstill on the throttle.
+    if (Math.abs(gap) > 2) return command;
+    if (this.settling > 0) {
+      this.settling += dt;
+      if (this.settling > 1) {
+        for (const axle of ['front', 'rear'] as const)
+          if (!this.v.differentials[axle]) this.v.toggleDiff(axle);
+        const kit = this.sim.toolsOf(this.v.id).planks;
+        kit.setBehind(false);
+        this.placed = this.sim.placePlanks(this.v.id);
+      }
+      return { ...command, throttle: 0, brake: 1, handbrake: true };
+    }
+    this.stuck = Math.abs(this.v.speed) < 0.2 && command.throttle > 0.2 ? this.stuck + dt : 0;
+    if (this.stuck > 2) this.settling = dt;
+    return command;
   }
 }
 
@@ -359,8 +367,9 @@ export async function runLeg(
       // (The brake pedal alone below walking pace is reverse.)
       if (recovery.backingOff) command = { ...command, throttle: 0, brake: 0.7, steer: 0, handbrake: false };
     }
+    // Both locked once the boards are down at a washout, as the climb out needs.
     for (const axle of ['front', 'rear'] as const)
-      if (v.differentials[axle] !== s.lockers[axle]) v.toggleDiff(axle);
+      if (v.differentials[axle] !== (s.lockers[axle] || !!bridge?.placed)) v.toggleDiff(axle);
     inputs.set('p', command);
     sim.step(inputs, DT);
     tilt = Math.max(tilt, v.tiltDeg());

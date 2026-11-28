@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { plankTuning } from '../data/tools';
+import { boardKindOf, boardKinds, plankTuning, type BoardKind } from '../data/tools';
+import { drawBoard } from './boards';
 import type { VehicleTools } from '../sim/tools/tools';
 import { anchorPoint } from '../sim/tools/anchors';
 import type { PlankPose, GroundProbe } from '../sim/tools/planks';
@@ -17,7 +18,7 @@ const PREVIEW_RADIUS = 0.035;
 const UP = new THREE.Vector3(0, 1, 0);
 
 /**
- * Winch cable, tree strap, placed planks and the see-through plank preview.
+ * Winch cable, tree strap, placed recovery boards and their see-through preview.
  * Everything is driven from sim state each frame.
  */
 export class ToolsView {
@@ -27,7 +28,8 @@ export class ToolsView {
   private readonly returnCable: THREE.Mesh;
   private readonly pulley: THREE.Mesh;
   private readonly strap: THREE.Mesh;
-  private readonly plankGeo: THREE.BufferGeometry;
+  private readonly plankGeo: Record<BoardKind, THREE.BufferGeometry>;
+  private readonly ghostGeo: Record<BoardKind, THREE.BufferGeometry>;
   private readonly plankMat: THREE.MeshLambertMaterial;
   private readonly ghostMat: THREE.MeshBasicMaterial;
   private readonly planks = new Map<number, THREE.Mesh>();
@@ -98,15 +100,17 @@ export class ToolsView {
     this.strap.visible = false;
     this.group.add(this.strap);
 
-    const b = new MeshBuilder(12);
-    b.box(plankTuning.width, plankTuning.thickness, plankTuning.length, pal('barkOchre'), [1, 1, 4]);
-    // Cleats across the top for grip.
-    for (let i = 0; i < 6; i++) {
-      b.push().translate(0, plankTuning.thickness / 2 + 0.01, -plankTuning.length / 2 + 0.25 + i * 0.38);
-      b.box(plankTuning.width * 0.95, 0.02, 0.05, pal('dirtDark'));
-      b.pop();
-    }
-    this.plankGeo = b.build();
+    const kinds = Object.keys(boardKinds) as BoardKind[];
+    const byKind = (draw: (kind: BoardKind) => THREE.BufferGeometry) =>
+      Object.fromEntries(kinds.map((k) => [k, draw(k)])) as Record<BoardKind, THREE.BufferGeometry>;
+    this.plankGeo = byKind((kind) => {
+      const b = new MeshBuilder(12);
+      drawBoard(b, kind);
+      return b.build();
+    });
+    this.ghostGeo = byKind(
+      (k) => new THREE.BoxGeometry(boardKinds[k].width, boardKinds[k].thickness, boardKinds[k].length),
+    );
     this.plankMat = patchFog(new THREE.MeshLambertMaterial({ vertexColors: true }), 'plank');
     this.ghostMat = new THREE.MeshBasicMaterial({
       color: pal('vehicleRoof'),
@@ -114,11 +118,8 @@ export class ToolsView {
       opacity: 0.45,
       depthWrite: false,
     });
-    for (let i = 0; i < 2; i++) {
-      const g = new THREE.Mesh(
-        new THREE.BoxGeometry(plankTuning.width, plankTuning.thickness, plankTuning.length),
-        this.ghostMat,
-      );
+    for (let i = 0; i < plankTuning.count; i++) {
+      const g = new THREE.Mesh(this.ghostGeo.maxtrax, this.ghostMat);
       g.visible = false;
       g.renderOrder = 20;
       this.ghosts.push(g);
@@ -245,7 +246,7 @@ export class ToolsView {
       live.add(pl.id);
       let m = this.planks.get(pl.id);
       if (!m) {
-        m = new THREE.Mesh(this.plankGeo, this.plankMat);
+        m = new THREE.Mesh(this.plankGeo[pl.kind], this.plankMat);
         m.castShadow = true;
         m.receiveShadow = true;
         this.planks.set(pl.id, m);
@@ -263,10 +264,12 @@ export class ToolsView {
   private updatePreview(v: Vehicle, tools: VehicleTools, probe: GroundProbe): void {
     const kit = tools.planks;
     const poses: PlankPose[] = kit.previewing ? kit.previewPoses(v, probe) : [];
+    const shape = this.ghostGeo[boardKindOf(v.tuning.id)];
     this.ghosts.forEach((g, i) => {
       const pose = poses[i];
       g.visible = !!pose;
       if (!pose) return;
+      g.geometry = shape;
       g.position.set(pose.x, pose.y, pose.z);
       g.rotation.set(0, 0, 0);
       g.rotateY(pose.yaw);

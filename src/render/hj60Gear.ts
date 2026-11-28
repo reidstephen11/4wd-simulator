@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import type { VehicleTuning } from '../data/vehicle';
-import { pal } from './colors';
 import { extrudeZ } from './bodyShapes';
 import { ROUND_BEND, cleanGeometry, continuousTube } from './bodyRefinement';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
 import { hj60Colors as C } from './hj60Paint';
 import { NOSE, ROOF_EDGE, TAIL, wAt } from './hj60Body';
 import { mountSpare, spareSidewall } from './spares';
+import { buildStowedPair } from './stowedBoards';
 
 // What the game adds to the factory 60: a period steel bull bar with a winch, a steel rear
 // bar with a tow ball, a gutter-mounted roof rack carrying the second spare and the planks,
@@ -256,34 +256,16 @@ export function addHj60Gear(b: VehicleBuilder, tuning: VehicleTuning, wheel: THR
   rack(b, tuning, wheel);
 }
 
-/** A recovery plank strapped down along the left of the rack. */
+/** Index 0 or 1 of the two stacked pairs of recovery boards on the rack (v2.41; planks before). */
 export function buildHj60Plank(index: number): THREE.BufferGeometry {
-  const b = new VehicleBuilder();
-  const wood = pal('barkOchre');
-  // Their front ends are 2 cm behind the rack's front rail (at z 1.05 they stood 5 cm past it).
-  const x = index === 0 ? -0.56 : -0.25,
-    z = 1.12,
-    y = DECK + 0.037;
-  b.block(x, y, z, 0.29, 0.05, 2.2, wood, M.Fabric, Z.Roof);
-  for (let i = 0; i < 4; i++)
-    b.block(
-      x - 0.11 + i * 0.073,
-      y + 0.026,
-      z,
-      0.004,
-      0.003,
-      2.14,
-      wood.clone().multiplyScalar(0.74),
-      M.Fabric,
-      Z.Roof,
-    );
-  for (const zz of [0.2, 1.9]) {
-    b.block(x, y + 0.03, zz, 0.3, 0.012, 0.045, C.rubber, M.Rubber, Z.Roof);
-    for (const side of [-1, 1])
-      b.block(x + side * 0.152, y - 0.01, zz, 0.012, 0.08, 0.045, C.rubber, M.Rubber, Z.Roof);
-    b.block(x + 0.12, y + 0.04, zz, 0.035, 0.012, 0.055, C.steel, M.Metal, Z.Roof);
-  }
-  return cleanGeometry(b.build());
+  return buildStowedPair('maxtrax', {
+    x: index === 0 ? -0.56 : -0.2,
+    y: DECK + 0.012,
+    z: 1.12,
+    zone: Z.Roof,
+    // The rails end short of the roof spare, whose tyre rests on the same slats.
+    supports: [0.2, 1.6],
+  });
 }
 
 /**

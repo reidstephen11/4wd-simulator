@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { VehicleTuning } from '../data/vehicle';
-import { plankTuning } from '../data/tools';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
 import { addPerentieInterior } from './perentieInterior';
 import { perentieColors } from './perentiePaint';
@@ -18,6 +17,7 @@ import { mirrorHead, stalk } from './mirrors';
 import { armyPlate, jerryCan } from './bodyKit';
 import { extrudeX, extrudeZ, sideShape, rounded, type Vtx } from './bodyShapes';
 import { mountSpare, spareSidewall } from './spares';
+import { buildStowedPair } from './stowedBoards';
 
 /**
  * Land Rover 110 "Perentie" General Service soft top in Australian Army green, with an
@@ -1148,33 +1148,13 @@ export function buildPerentieWheel(tuning: VehicleTuning): THREE.BufferGeometry 
   return cleanGeometry(b.build());
 }
 
-/** Recovery board resting on the two external support bows, with closed straps. */
+/** Index 0 or 1 of the two stacked pairs of recovery boards on the tilt's rack: steel sand channels, as the 1980s Army carried (v2.41; planks before). */
 export function buildPerentiePlank(index: number): THREE.BufferGeometry {
-  const b = new VehicleBuilder(),
-    wood = new THREE.Color('#A9824F'),
-    x = index === 0 ? -0.36 : 0.36,
-    y = TILT_BOARD_Y,
-    z = TILT_BOARD_Z,
-    L = plankTuning.length,
-    W = plankTuning.width;
-  b.block(x, y, z, W, 0.05, L, wood, M.Fabric, Z.Roof);
-  for (let i = 0; i < 4; i++)
-    b.block(
-      x - 0.12 + i * 0.08,
-      y + 0.026,
-      z,
-      0.004,
-      0.003,
-      L - 0.06,
-      wood.clone().multiplyScalar(0.74),
-      M.Fabric,
-      Z.Roof,
-    );
-  for (const zz of TILT_RACK_Z) {
-    b.block(x, y + 0.03, zz, W + 0.02, 0.012, 0.045, black, M.Rubber, Z.Roof);
-    for (const side of [-1, 1])
-      b.block(x + (side * (W + 0.02)) / 2, y - 0.018, zz, 0.012, 0.1, 0.045, black, M.Rubber, Z.Roof);
-    b.block(x, y - 0.06, zz, W + 0.03, 0.012, 0.045, black, M.Rubber, Z.Roof);
-  }
-  return cleanGeometry(b.build());
+  return buildStowedPair('channel', {
+    x: index === 0 ? -0.36 : 0.36,
+    y: TILT_BOARD_Y - 0.025,
+    z: TILT_BOARD_Z,
+    zone: Z.Roof,
+    supports: TILT_RACK_Z,
+  });
 }

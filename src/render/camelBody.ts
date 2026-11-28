@@ -1349,40 +1349,46 @@ export function buildCamelPlank(index: number): THREE.BufferGeometry {
         [z - 0.037, y + 0.024],
       ]);
     }
-  extrudeX(
-    b,
-    sideShape(outline, holes),
-    side > 0 ? RACK_X + 0.027 : -RACK_X - 0.046,
-    side > 0 ? RACK_X + 0.046 : -RACK_X - 0.027,
-    steel,
-    M.Metal,
-    Z.Roof,
-    0,
-  );
-  for (const y of [low + 0.007, high - 0.007])
-    b.block(
-      side * (RACK_X + 0.049),
-      y,
-      (z0 + z1) / 2,
-      0.015,
-      0.015,
-      z1 - z0 - 0.04,
+  // A pair of ladders face to face (v2.41: four boards to the car), each with its edge rails on
+  // its outer face; the outer one stands on the inner one's rails.
+  const D = 0.0295;
+  for (const k of [0, 1]) {
+    const o = k * D;
+    extrudeX(
+      b,
+      sideShape(outline, holes),
+      side > 0 ? RACK_X + 0.027 + o : -RACK_X - 0.046 - o,
+      side > 0 ? RACK_X + 0.046 + o : -RACK_X - 0.027 - o,
       steel,
       M.Metal,
       Z.Roof,
-      0.005,
+      0,
     );
+    for (const y of [low + 0.007, high - 0.007])
+      b.block(
+        side * (RACK_X + 0.049 + o),
+        y,
+        (z0 + z1) / 2,
+        0.015,
+        0.015,
+        z1 - z0 - 0.04,
+        steel,
+        M.Metal,
+        Z.Roof,
+        0.005,
+      );
+  }
   for (const z of [RACK_F + step, RACK_F + 4 * step]) {
     b.rod(
       v(side * RACK_X, low + 0.06, z),
-      v(side * (RACK_X + 0.06), low + 0.06, z),
+      v(side * (RACK_X + 0.06 + D), low + 0.06, z),
       0.009,
       black,
       M.Metal,
       Z.Roof,
     );
-    b.block(side * (RACK_X + 0.064), low + 0.1, z, 0.022, 0.13, 0.045, black, M.Metal, Z.Roof, 0.003);
-    b.block(side * (RACK_X + 0.076), low + 0.1, z, 0.015, 0.045, 0.065, steel, M.Metal, Z.Roof, 0.004);
+    b.block(side * (RACK_X + 0.064 + D), low + 0.1, z, 0.022, 0.13, 0.045, black, M.Metal, Z.Roof, 0.003);
+    b.block(side * (RACK_X + 0.076 + D), low + 0.1, z, 0.015, 0.045, 0.065, steel, M.Metal, Z.Roof, 0.004);
   }
   b.pop();
   return cleanGeometry(b.build());

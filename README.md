@@ -148,7 +148,7 @@ The table shows PlayStation labels; choose Xbox or Generic in Settings to change
 | Winch quick attach / detach                | E                                                     | R1                                                                                    |
 | Winch in / out                             | R / F                                                 | D-pad up / down                                                                       |
 | Tool menu                                  | Hold Q, point with the mouse, arrows or WASD, release | Hold L1, point with the right stick or d-pad, release                                 |
-| Interact (planks, hitch)                   | E (when prompted)                                     | ✕ (Cross)                                                                             |
+| Interact (boards, hitch)                   | E (when prompted)                                     | ✕ (Cross)                                                                             |
 | Right vehicle                              | Hold J (when prompted)                                | Hold ○ (Circle)                                                                       |
 | Orbit camera                               | Mouse drag (left or right button), or Num 4/6/8/2     | Right stick                                                                           |
 | Camera distance                            | Scroll                                                | D-pad left/right while driving (Automatic gearbox)                                    |
@@ -168,7 +168,7 @@ The table shows PlayStation labels; choose Xbox or Generic in Settings to change
 
 **Tyre pressures.** Open **Tools → Tyres** while stopped and choose **18 psi** for rock and mud, **24 psi** for trails or **36 psi** for the road. Lower pressures improve off-road grip and protect against sharp stones, but a soft tyre can roll off its rim in a hard corner. Letting down from 36 to 18 takes 12 seconds; the compressor takes 60 seconds to put that air back.
 
-**Planks.** Choose **Place planks** in the tool menu, move them with W/S, turn them with A/D and place them with E; **Recall planks** brings them back.
+**Recovery boards** (v0.35, from Over the Cape v2.40 and v2.41). Every vehicle carries four, stowed in two stacked pairs where its planks used to be: orange MaxTrax-style boards on pins on the civilian vehicles, olive steel sand channels on the Perentie and the Unimog, perforated aluminium sand ladders on the Camel Trophy car. Choose **Place recovery boards** in the tool menu: a see-through board appears tucked against each tyre, ahead of all four; **W/S** (up and down on a stick) puts them behind the tyres instead, for backing out, and **A/D** turn the front wheels, with the front pair following. Place with **E**; pick them up with **E** within 4 m, or **Recall recovery boards** brings them back.
 
 **Manual gearbox (controller only).** Settings → **Gearbox** picks **Automatic** (the default) or **Manual** (you change gear with D-pad right and left and the clutch is worked for you). The row shows only while a controller is connected on a computer; the keyboard and touch always drive automatic.
 
@@ -185,7 +185,7 @@ On a touch screen the game shows on-screen controls, held sideways or upright. S
 | Handbrake on / off             | HAND                                                                |
 | Transfer case                  | 4WD, then 2H / 4H / 4L                                              |
 | Precision crawl, diff locks    | 4WD, then CRAWL, F LOCK, R LOCK (tap 4WD again to tuck away)        |
-| Winch, planks, hitch a trailer | USE (with several anchors: stick or tap to pick one, USE to hook)   |
+| Winch, boards, hitch a trailer | USE (with several anchors: stick or tap to pick one, USE to hook)   |
 | Winch in / out                 | Hold IN / OUT (shown while the winch is attached)                   |
 | Right vehicle                  | Hold UPRIGHT (shown when needed)                                    |
 | Tool menu                      | TOOLS, then tap an option (tap the space around it to close)        |
@@ -203,7 +203,7 @@ The headset game has its own address: on a headset with its own browser (Meta Qu
 | Steer                          | Left stick                                         |
 | Handbrake on / off             | X                                                  |
 | Transfer: 2H / 4H / 4L         | Y                                                  |
-| Use (winch, planks, notes)     | A                                                  |
+| Use (winch, boards, notes)     | A                                                  |
 | Right vehicle / back           | Hold B / B                                         |
 | Tool menu                      | Hold left grip, point with the right stick, let go |
 | Winch attach / detach          | Right grip                                         |
@@ -232,6 +232,14 @@ Add `?debug` for an overlay (frame rate, draw calls, vehicle state, flooding, so
 
 ## What to test
 
+**v0.35**
+
+Recovery boards in place of the planks (carried over from Over the Cape v2.40, v2.41 and v2.43; your request for MaxTrax).
+
+- The status strip reads **Boards 4/4**. On the roof (or tray or bed) of each vehicle, are there two stacked pairs where the planks were: orange boards on pins with black knobs, olive steel channels strapped down on the **Perentie** and **Unimog**, two perforated plates face to face on each side of the **Camel Trophy** car's rack? On the **FJ40** and the code-built 40 the roof spare sits further back, with the boards ahead of it.
+- Choose **Place recovery boards**: does a see-through board appear against the front of each tyre? **S** moves them behind the tyres, **W** back ahead; **A/D** turn the front wheels and the front two boards with them. Place them, drive onto them in low range, pick them up with **E**.
+- In the bog hole, are the boards still grippy enough to get you moving?
+
 **v0.34**
 
 Wheels with a real inner side (carried over from Over the Cape v2.39; your report that the wheels looked the same inside as outside).
@@ -254,7 +262,7 @@ The FJ40 breathes through its snorkel (carried over from Over the Cape v2.38; yo
 Fixes from a code review.
 
 - Ruts at speed: drive a muddy line fast, then slowly along it. The rut is a continuous groove, with no gaps where the car went fast; before, a fast pass left a rut with holes in it.
-- Planks over a rut: in the bog hole, lay the recovery planks over a rut you have made and drive onto them. The car rides on the planks, not down in the rut below.
+- Boards over a rut: in the bog hole, lay the recovery boards over a rut you have made and drive onto them. The car rides on the boards, not down in the rut below.
 - On High graphics, the mud spray from four spinning wheels and the splash in the creek look as full as on Medium.
 
 **v0.31**
@@ -349,20 +357,20 @@ Vehicle fixes carried over from Over the Cape v2.27. Walk round each in the vehi
 
 ## Project layout
 
-| Path                | What is in it                                                                                     |
-| ------------------- | ------------------------------------------------------------------------------------------------- |
-| `src/core`          | The game loop, launch, saving, the HUD's state and the test hook                                  |
-| `src/sim`           | The simulation: vehicle, drivetrain, tyres, damage, tools (winch, planks, jack), world generation |
-| `src/render`        | Three.js drawing: terrain, water, vegetation, every vehicle body, cameras, particles, tyre marks  |
-| `src/ui`            | Title and setup screens, loading card, HUD, pause menu, tool menu, paper map, touch controls      |
-| `src/audio`         | Engine synthesis, tyres, winch, ambience                                                          |
-| `src/data`          | Tuning and content: vehicles, surfaces, controls, environment, and `levels/` (the maps)           |
-| `src/data/levels`   | Ironbark Creek: `ironbarkKnoll.ts`, `ironbarkCreek.ts`, `ironbarkMap.ts`, `ironbark.ts`           |
-| `src/debug`         | Test mode panel, debug overlay, free camera, the phone benchmark                                  |
-| `tests`             | Unit and headless physics tests; `tests/ironbark.test.ts` drives every line of the level          |
-| `e2e`               | Browser tests (Playwright)                                                                        |
-| `scripts`           | Dev helpers, run with `npx vite-node scripts/<name>.ts` (below)                                   |
-| `docs/DECISIONS.md` | What was asked for and decided, version by version                                                |
+| Path                | What is in it                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `src/core`          | The game loop, launch, saving, the HUD's state and the test hook                                           |
+| `src/sim`           | The simulation: vehicle, drivetrain, tyres, damage, tools (winch, recovery boards, jack), world generation |
+| `src/render`        | Three.js drawing: terrain, water, vegetation, every vehicle body, cameras, particles, tyre marks           |
+| `src/ui`            | Title and setup screens, loading card, HUD, pause menu, tool menu, paper map, touch controls               |
+| `src/audio`         | Engine synthesis, tyres, winch, ambience                                                                   |
+| `src/data`          | Tuning and content: vehicles, surfaces, controls, environment, and `levels/` (the maps)                    |
+| `src/data/levels`   | Ironbark Creek: `ironbarkKnoll.ts`, `ironbarkCreek.ts`, `ironbarkMap.ts`, `ironbark.ts`                    |
+| `src/debug`         | Test mode panel, debug overlay, free camera, the phone benchmark                                           |
+| `tests`             | Unit and headless physics tests; `tests/ironbark.test.ts` drives every line of the level                   |
+| `e2e`               | Browser tests (Playwright)                                                                                 |
+| `scripts`           | Dev helpers, run with `npx vite-node scripts/<name>.ts` (below)                                            |
+| `docs/DECISIONS.md` | What was asked for and decided, version by version                                                         |
 
 Level-building helpers: `level-drive.ts` drives each line with the autopilot, locked and open, and prints how it went; `level-heights.ts` prints the heights where lines join the loop; `track-profile.ts` prints a track's grade, water and surface every few metres; `map-preview.ts` draws the map from above; `shoot.ts` and `flow-shots.ts` take screenshots of the game and of the screens on the way into a drive.
 

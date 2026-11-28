@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import type { VehicleTuning } from '../data/vehicle';
-import { pal } from './colors';
 import { extrudeZ } from './bodyShapes';
 import { ROUND_BEND, cleanGeometry, continuousTube } from './bodyRefinement';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
 import { mqColors as C } from './mqPaint';
 import { NOSE, ROOF_EDGE, TAIL, WS } from './mqBody';
 import { mountSpare, spareSidewall } from './spares';
+import { buildStowedPair } from './stowedBoards';
 
 // What the game adds to the factory MQ: a period steel bull bar with a winch, a steel rear
 // bar with a tow ball, a gutter-mounted roof rack carrying the second spare and the planks,
@@ -328,33 +328,17 @@ export function addMqGear(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE
   rack(b, tuning, wheel);
 }
 
-/** A recovery plank strapped down along the left of the rack. */
+/** Index 0 or 1 of the two stacked pairs of recovery boards on the rack (v2.41; planks before). */
 export function buildMqPlank(index: number): THREE.BufferGeometry {
-  const b = new VehicleBuilder();
-  const wood = pal('barkOchre');
-  const x = index === 0 ? -0.53 : -0.22,
-    z = 0.9,
-    y = DECK + 0.037;
-  b.block(x, y, z, 0.29, 0.05, 1.9, wood, M.Fabric, Z.Roof);
-  for (let i = 0; i < 4; i++)
-    b.block(
-      x - 0.11 + i * 0.073,
-      y + 0.026,
-      z,
-      0.004,
-      0.003,
-      1.84,
-      wood.clone().multiplyScalar(0.74),
-      M.Fabric,
-      Z.Roof,
-    );
-  for (const zz of [0.15, 1.65]) {
-    b.block(x, y + 0.03, zz, 0.3, 0.012, 0.045, C.rubber, M.Rubber, Z.Roof);
-    for (const side of [-1, 1])
-      b.block(x + side * 0.152, y - 0.01, zz, 0.012, 0.08, 0.045, C.rubber, M.Rubber, Z.Roof);
-    b.block(x + 0.12, y + 0.04, zz, 0.035, 0.012, 0.055, C.steel, M.Metal, Z.Roof);
-  }
-  return cleanGeometry(b.build());
+  // Forward of the roof spare (its tyre's front edge is at z 1.23 where the inner pair is),
+  // the rails ending short of it, as the tyre rests on the same slats.
+  return buildStowedPair('maxtrax', {
+    x: index === 0 ? -0.53 : -0.17,
+    y: DECK + 0.012,
+    z: 0.6,
+    zone: Z.Roof,
+    supports: [0.15, 1.1],
+  });
 }
 
 /**

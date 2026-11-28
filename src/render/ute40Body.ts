@@ -4,7 +4,6 @@ import { UTE_CAB_SHIFT } from '../data/ute40';
 import { shortieCabin } from '../data/vehicles';
 import { ROUND_BEND, cleanGeometry, continuousTube, subdivideSurface } from './bodyRefinement';
 import { extrudeX, extrudeZ, rounded, sideShape } from './bodyShapes';
-import { pal } from './colors';
 import { ute40Colors as C } from './ute40Paint';
 import {
   BELT,
@@ -31,6 +30,7 @@ import { addDialFaces, addSteeringColumn } from './vehicleInstruments';
 import { buildVehicleWheel } from './vehicleWheel';
 import { mountSpare, spareSidewall } from './spares';
 import { mirrorHead } from './mirrors';
+import { buildStowedPair } from './stowedBoards';
 
 // The 40 Series ute: the game's 40 Series cab on the HJ47's long chassis with a steel farm
 // tray. The cab is drawn by the 40's own code in the 40's frame (`src/render/vehicleBody.ts`,
@@ -869,32 +869,15 @@ export function buildUte40Wheel(tuning: VehicleTuning): THREE.BufferGeometry {
   return buildVehicleWheel(tuning, C.rim);
 }
 
-/** A recovery plank lying along the left of the tray, strapped to the deck. */
+/** Index 0 or 1 of the two pairs of recovery boards, one on the other on the tray floor (v2.41; planks before). */
 export function buildUte40Plank(index: number): THREE.BufferGeometry {
-  const b = new VehicleBuilder();
-  const wood = pal('barkOchre');
-  const x = index === 0 ? -0.72 : -0.4,
-    // Centre the 2.2 m boards in the 2.4 m tray so their ends clear both walls.
-    z = (TRAY_FRONT + TRAY_BACK) / 2,
-    y = DECK + 0.0275;
-  b.block(x, y, z, 0.3, 0.055, 2.2, wood, M.Fabric, Z.Rear);
-  for (let i = 0; i < 4; i++)
-    b.block(
-      x - 0.12 + i * 0.075,
-      y + 0.03,
-      z,
-      0.004,
-      0.003,
-      2.14,
-      wood.clone().multiplyScalar(0.74),
-      M.Fabric,
-      Z.Rear,
-    );
-  for (const zz of [z - 0.7, z + 0.7]) {
-    b.block(x, y + 0.03, zz, 0.305, 0.015, 0.045, C.rubber, M.Rubber, Z.Rear);
-    for (const side of [-1, 1])
-      b.block(x + side * 0.156, y - 0.01, zz, 0.012, 0.08, 0.045, C.rubber, M.Rubber, Z.Rear);
-    b.block(x + 0.13, y + 0.04, zz, 0.035, 0.012, 0.055, C.steel, M.Metal, Z.Rear);
-  }
-  return cleanGeometry(b.build());
+  // All four in one pile on the left of the tray: side by side, the inner pair covered the
+  // hook the load's ropes are tied to (x -0.235).
+  return buildStowedPair('maxtrax', {
+    x: -0.6,
+    y: DECK,
+    z: (TRAY_FRONT + TRAY_BACK) / 2,
+    zone: Z.Rear,
+    below: index * 2,
+  });
 }

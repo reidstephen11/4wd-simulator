@@ -68,7 +68,7 @@ describe('the press that started the drive (v1.23)', () => {
 describe('II and MAP while placing planks (v1.23)', () => {
   function tool() {
     const { input, key } = keyboard();
-    const tools = { planks: { carried: 2, previewing: false }, targeting: null };
+    const tools = { planks: { carried: 4, previewing: false, setBehind() {} }, targeting: null };
     const sim = { toolsOf: () => tools } as unknown as Simulation;
     const ctl = new ToolController(sim, input, 'local');
     return { ctl, input, key, tools };
