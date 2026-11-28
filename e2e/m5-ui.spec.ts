@@ -93,8 +93,8 @@ test('M5: driving into a place shows its card and its note, adds it to the map, 
   await page.keyboard.down('KeyQ');
   await expect.poll(() => page.evaluate(() => window.__game!.ui().toolMenu)).toBe(true);
   await page.mouse.move(640, 360);
-  await page.getByRole('button', { name: 'Place planks', exact: true }).hover();
-  await expect(page.locator('.tool-option.selected')).toHaveAttribute('aria-label', 'Place planks');
+  await page.getByRole('button', { name: 'Place recovery boards', exact: true }).hover();
+  await expect(page.locator('.tool-option.selected')).toHaveAttribute('aria-label', 'Place recovery boards');
   await shot(page, 'M5', 'tool-menu');
   await page.keyboard.up('KeyQ');
   await expect.poll(() => page.evaluate(() => window.__game!.ui().mode)).toBe('plankPlace');
