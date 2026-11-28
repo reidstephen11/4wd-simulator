@@ -234,7 +234,7 @@ Add `?debug` for an overlay (frame rate, draw calls, vehicle state, flooding, so
 
 **v0.35**
 
-Recovery boards in place of the planks (carried over from Over the Cape v2.40 to v2.42; your request for MaxTrax).
+Recovery boards in place of the planks (carried over from Over the Cape v2.40, v2.41 and v2.43; your request for MaxTrax).
 
 - The status strip reads **Boards 4/4**. On the roof (or tray or bed) of each vehicle, are there two stacked pairs where the planks were: orange boards on pins with black knobs, olive steel channels strapped down on the **Perentie** and **Unimog**, two perforated plates face to face on each side of the **Camel Trophy** car's rack? On the **FJ40** and the code-built 40 the roof spare sits further back, with the boards ahead of it.
 - Choose **Place recovery boards**: does a see-through board appear against the front of each tyre? **S** moves them behind the tyres, **W** back ahead; **A/D** turn the front wheels and the front two boards with them. Place them, drive onto them in low range, pick them up with **E**.

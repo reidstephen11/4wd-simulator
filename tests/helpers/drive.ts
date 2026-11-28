@@ -367,8 +367,9 @@ export async function runLeg(
       // (The brake pedal alone below walking pace is reverse.)
       if (recovery.backingOff) command = { ...command, throttle: 0, brake: 0.7, steer: 0, handbrake: false };
     }
+    // Both locked once the boards are down at a washout, as the climb out needs.
     for (const axle of ['front', 'rear'] as const)
-      if (v.differentials[axle] !== s.lockers[axle]) v.toggleDiff(axle);
+      if (v.differentials[axle] !== (s.lockers[axle] || !!bridge?.placed)) v.toggleDiff(axle);
     inputs.set('p', command);
     sim.step(inputs, DT);
     tilt = Math.max(tilt, v.tiltDeg());

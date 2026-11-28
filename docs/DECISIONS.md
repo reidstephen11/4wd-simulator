@@ -584,7 +584,7 @@ New `tests/wheelBack.test.ts` (copied): every vehicle's wheel and both trailers'
 
 ## v0.35: recovery boards in place of the planks
 
-The owner's request in Over the Cape: MaxTrax on every vehicle in place of the two planks, four to a vehicle, placed by default against the front of each tyre with the option of behind. It was built there in v2.40 (placing), v2.41 (the boards stowed on each vehicle) and v2.42 (the tool menu's short label, and the rack-display test). The reasons, the decisions from the grilling and the table of where each stowed part is attached are written up there. The change is carried across here.
+The owner's request in Over the Cape: MaxTrax on every vehicle in place of the two planks, four to a vehicle, placed by default against the front of each tyre with the option of behind. It was built there in v2.40 (placing), v2.41 (the boards stowed on each vehicle) and v2.43 (the boards' own surface, which keeps its grip in the wet; the tool menu's short label; the rack-display test; the scripted drives keeping the diff locks in once the boards are down). The reasons, the decisions from the grilling and the table of where each stowed part is attached are written up there. The change is carried across here.
 
 **Copied unchanged** (identical here before):
 
@@ -596,6 +596,7 @@ The owner's request in Over the Cape: MaxTrax on every vehicle in place of the t
 - `src/render/vehicleEquipment.ts`, where the 40s' roof spare moved back 0.22 m;
 - `src/render/vehicleModel.ts`;
 - `src/data/controls.ts` and `src/data/toolMenu.ts`;
+- `src/data/surfaces.ts` and the places that treat timber as firm ground (`src/sim/vehicle/damage.ts`, `src/sim/vehicle/transferCase.ts`, `src/audio/mix.ts`, `src/debug/debugTools.ts`), for the new board surface;
 - `scripts/studio/studio.ts`.
 
 **Edited the same way in this game's own copies:**
