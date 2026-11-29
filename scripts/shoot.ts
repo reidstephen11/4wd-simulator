@@ -56,6 +56,14 @@ const begin = page.locator('[data-title-begin]');
 if (await begin.isVisible()) await begin.click();
 const journey = page.locator('[data-title-journey]');
 if (await journey.isVisible()) await journey.click();
+if (process.env.LEVEL) {
+  await page
+    .locator('[data-group="episode"]')
+    .filter({
+      hasText: process.env.LEVEL,
+    })
+    .click();
+}
 await page.locator('[data-welcome-drive]').click({ timeout: 120_000 });
 await page.locator('[data-briefing-drive]:not(.hidden)').click({ timeout: 300_000 });
 await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 300_000 });

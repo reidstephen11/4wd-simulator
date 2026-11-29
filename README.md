@@ -1,6 +1,6 @@
 # 4WD Simulator
 
-A single-player 4WD playground that runs in the browser and can be installed from Chrome on Android. There is no route and nothing to finish: each level is a small piece of country packed with climbs, creek crossings, bog holes and rock, and you drive whichever lines you like, in whatever order, in any of thirteen vehicles. Low range, diff locks, tyre pressures, a winch and planks are there to get you through.
+A single-player 4WD playground that runs in the browser and can be installed from Chrome on Android. There is no route and nothing to finish: each level is a small piece of country packed with climbs, creek crossings, bog holes and rock, and you drive whichever lines you like, in whatever order, in any of thirteen vehicles. Low range, diff locks, tyre pressures, a winch and recovery boards are there to get you through.
 
 From v0.22 the game runs on the code of [Over the Cape](https://github.com/reidstephen11/over-the-cape), the Cape York game that grew out of the first 4WD Simulator: its vehicles, physics, HUD, menus, phone controls and headset mode, without its story. Three.js, Rapier physics and TypeScript; the terrain, trees, vehicles and sound are generated in code.
 
@@ -32,7 +32,7 @@ The game opens on a title screen. **Press any button** (or **Tap to begin**) bri
 
 The engine is off as you arrive: the first press of the accelerator starts it. **Pause → Main menu** goes back to the title.
 
-The version number (v0.28 now) is on the title screen, the loading card and the pause menu, and goes up by 0.01 with every update. Hover over it to see the exact build. Saves from v0.21 and earlier are not read: the game starts fresh.
+The version number (v0.36 now) is on the title screen, the loading card and the pause menu, and goes up by 0.01 with every update. Hover over it to see the exact build. Saves from v0.21 and earlier are not read: the game starts fresh.
 
 ## Ironbark Creek
 
@@ -74,6 +74,19 @@ How hard they are, measured with the autopilot crawling in low range in the shor
 **Notes.** The first time you reach an obstacle, a small card says what it is and which control helps there, worded for the keyboard, controller or phone you are using. **Pause → Trip journal** keeps the notes you have seen.
 
 **Camps.** Driving into either camp repairs the car, puts the spare wheel and tyre plugs back (one spare and three plugs) and makes that the camp you return to. **Pause → Restart from last camp** goes back to it. No fuel is used in a playground level, so there is no fuel gauge on the screen and no jerry cans in the tool menu.
+
+## Razorback Quarry
+
+A 384 m abandoned quarry built around a 28 m face. Follow the gravel haul road from **Quarry base camp** up to **Upper workshop**, or pick one of six signed challenges. Both camps repair and restock the truck.
+
+- **Shale Staircase:** seven angled rock ledges on a steep climb. Choose a wheel line; use both lockers or the marked winch anchors.
+- **Knife Edge:** an exposed shelf with outward camber and a broken outer edge. Enter from the south; there is no barrier to catch you.
+- **Breaker Drop:** a one-way descent with a blind crest and erosion slots. Brake before the lip.
+- **Split Axle:** alternating wheel holes and offset slabs on the upper bench.
+- **Split Deck:** narrow timber strips over a trench, with no rail and a long gap where the middle boards are missing. Line up while still on the ground.
+- **Black Sump:** two deep mud bowls. Dry, a locked 4WD can crawl through. After rain, expect to winch in stages using the marked rocks.
+
+Select **New drive → Razorback Quarry**. Start on Clear to scout; pick After rain for the mud recovery and Realistic damage if you want mistakes to cost more.
 
 ## Conditions
 
@@ -231,6 +244,12 @@ Add `?dev` to the address: https://reidstephen11.github.io/4wd-simulator/?dev. A
 Add `?debug` for an overlay (frame rate, draw calls, vehicle state, flooding, sound levels) and a panel with a free-fly camera (also the backtick key), collider wireframes, a teleport button for every place and live vehicle tuning sliders. Add `?bench` for the phone's headroom test: https://reidstephen11.github.io/4wd-simulator/?bench. Start a drive and leave it for about two and a half minutes. The car is parked at three places in turn (the Knoll track, the summit looking west, the ford) and the frame rate is timed while the load is put up step by step: a sharper picture, Medium and High graphics, the screen's full resolution, the whole picture drawn two, three and four times a frame, and High at full resolution drawn two and three times. The step where the frame rate first drops shows how much the phone has in hand. The results stay on screen to be sent as a screenshot.
 
 ## What to test
+
+**v0.36**
+
+- Start a Razorback Quarry drive and confirm both camps are accessible via the gravel haul road. Ironbark Creek should still be a separate choice.
+- Crawl Knife Edge from the south in Driver and Follow views. The line and the drop should be visible before you commit. Check Split Deck from the cockpit before the first missing board.
+- Try Shale Staircase with open diffs, then with both locked. Try Black Sump after rain first without a winch, then with the marked anchors.
 
 **v0.35**
 

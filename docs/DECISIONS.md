@@ -607,3 +607,9 @@ The owner's request in Over the Cape: MaxTrax on every vehicle in place of the t
 - `tests/helpers/drive.ts`: the scripted crossing climbs out on the boards with both diffs locked.
 
 **Tests.** This game has no CREB washout, so `tests/tools.test.ts` keeps the high-country test gully. It checks that the car fails to cross it, and that one board goes against each tyre, ahead or behind, with the front pair turning with the steering. The CREB climb-out test stays in Over the Cape. Also run: `tests/stowedBoards.test.ts` (copied), `tests/startPress.test.ts`, and `tests/renderGeometry.test.ts`, which now expects a pair per stowed place.
+
+## v0.36: Razorback Quarry
+
+- Add a second free-drive level for high-risk technical driving. Build the hazards with the existing terrain, bridge and recovery systems rather than changing how the truck handles.
+- Six signed obstacles off one gravel haul road with two repair camps. The bypass is always available so a player can scout or skip the cliff, timber or mud instead of getting trapped by the level layout.
+- The risk is mostly line choice and vehicle placement: 28 m quarry face, outward-canted rim, steep descent, missing bridge boards and deep mud. The edge, approach signs and marked anchors are visible clues. After rain the scripted short-wheelbase truck stalls in the sump on both lockers alone and crosses with two winch pulls.
