@@ -88,7 +88,7 @@ function extrudeX(
   extrudePanel(b, shape, x0, x1, color, slot, zone, bevel, wells, segments, ratio, reshape);
 }
 import { cleanGeometry, continuousTube, ROUND_BEND, subdivideSurface } from './bodyRefinement';
-import { mountSpare, spareSidewall } from './spares';
+import { mountSpare, spareRadius, spareSidewall } from './spares';
 import { buildStowedPair } from './stowedBoards';
 
 /**
@@ -1116,23 +1116,31 @@ function roofRack(b: VehicleBuilder, wheel: THREE.BufferGeometry): void {
   const sy = y + 0.06 + spareSidewall(wheel) + 0.004;
   b.tag = Z.Roof;
   mountSpare(b, wheel, { x: 0, y: sy, z: 1.98 }, 'up', black);
+  // Two straps across the tyre, each over one of the cross bars it rests on (v2.49; until then
+  // square loops wider than the tyre, closed under the rack's bars). Each follows the tread down
+  // from the top face and hooks over its bar at both ends.
+  const strap = new THREE.Color('#C2862F');
   for (const z of [1.78, 2.18]) {
-    const strap = new THREE.Color('#C2862F');
+    // Where the tread is under the strap's edge nearer the hub (the strap is 4 cm wide), 6 mm out.
+    const edge = Math.sqrt(spareRadius(wheel) ** 2 - (Math.abs(z - 1.98) - 0.02) ** 2) + 0.006;
     webbing(
       b,
       [
-        [-0.386, y - 0.018],
-        [-0.37, sy + 0.105],
-        [-0.2, sy + 0.118],
-        [0.2, sy + 0.118],
-        [0.37, sy + 0.105],
-        [0.386, y - 0.018],
+        [-edge, y + 0.018],
+        [-edge, sy + 0.085],
+        [-edge + 0.03, sy + 0.118],
+        [-0.2, sy + 0.12],
+        [0.2, sy + 0.12],
+        [edge - 0.03, sy + 0.118],
+        [edge, sy + 0.085],
+        [edge, y + 0.018],
       ].map(([x, y]) => new THREE.Vector2(x, y)),
       z,
       0.04,
       strap,
     );
-    b.block(0, y - 0.018, z, 0.78, 0.008, 0.04, strap, M.Fabric, Z.Roof);
+    // A steel hook at each end, round the cross bar.
+    for (const side of [-1, 1]) b.ring(side * edge, y, z, 0.02, 0.004, bar, M.Metal, 'x', Z.Roof);
   }
   jerryCan(b, 0, y + 0.113, 0.85);
 }

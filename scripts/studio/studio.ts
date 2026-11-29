@@ -84,6 +84,8 @@ const articulationBlocks = new THREE.Group();
 scene.add(articulationBlocks);
 // The stock body has no rack, so its recovery boards stay off.
 if (params.has('stock')) model.rackPlanks.visible = false;
+// `planks=3` (0 to 4): that many boards carried, to look at a place holding one (v2.51).
+if (params.has('planks')) model.setPlanksOnRack(Number(params.get('planks')));
 model.poseWheels(tuning.wheels.map((w) => w.y - rest));
 if (!alone) scene.add(model.root);
 

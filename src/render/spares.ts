@@ -113,3 +113,14 @@ export function spareSidewall(wheel: THREE.BufferGeometry): number {
     if (Math.hypot(p.getY(i), p.getZ(i)) >= radius * 0.5) half = Math.max(half, Math.abs(p.getX(i)));
   return half;
 }
+
+/**
+ * A wheel's radius, tread blocks included, as `mountSpare()` records it: for keeping a spare's
+ * tread clear of the rails and bars round it.
+ */
+export function spareRadius(wheel: THREE.BufferGeometry): number {
+  const box = new THREE.Box3().setFromBufferAttribute(
+    wheel.getAttribute('position') as THREE.BufferAttribute,
+  );
+  return Math.max(-box.min.y, box.max.y, -box.min.z, box.max.z);
+}

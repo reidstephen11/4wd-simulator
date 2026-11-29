@@ -613,3 +613,18 @@ The owner's request in Over the Cape: MaxTrax on every vehicle in place of the t
 - Add a second free-drive level for high-risk technical driving. Build the hazards with the existing terrain, bridge and recovery systems rather than changing how the truck handles.
 - Six signed obstacles off one gravel haul road with two repair camps. The bypass is always available so a player can scout or skip the cliff, timber or mud instead of getting trapped by the level layout.
 - The risk is mostly line choice and vehicle placement: 28 m quarry face, outward-canted rim, steep descent, missing bridge boards and deep mud. The edge, approach signs and marked anchors are visible clues. After rain the scripted short-wheelbase truck stalls in the sump on both lockers alone and crosses with two winch pulls.
+
+## v0.37: vehicle fixes and stowed boards one at a time
+
+Carried over from Over the Cape, where they were built by three sessions working in parallel, each with renders and a reviewer. The reasons, the photographs compared and the attachment notes are written up there:
+
+- **v2.48:** the trailer jockey wheel's fork and the hanging safety chains; the Unimog's rack on its dropside posts and its side spare on a carrier frame.
+- **v2.49:** the roof spares clear of the rack corners on the Range Rover, MQ Patrol and 60 Series; the Range Rover's boot spare strap anchored; the Troop Carrier's straps following the tyre; the LC79's clamp posts; the Perentie's rack completed.
+- **v2.51:** the stowed boards go and come back one at a time. The preview on the dug ramp, also in v2.51, is not carried: it depends on the washout code.
+- **v2.52:** the Unimog back inside its 3.2 m width.
+
+**Copied unchanged** (identical here before): the Camel, 60 Series, LC79, MQ, Range Rover, 80 Series, Troop Carrier and Unimog body and gear files, `spares.ts`, `stowedBoards.ts`, `trailerView.ts`, `vehicleModel.ts`, the studio scripts and `tests/renderGeometry.test.ts`.
+
+### Tests
+
+`tests/spares.test.ts`, `tests/stowedBoards.test.ts`, `tests/renderGeometry.test.ts` and `tests/unimog.test.ts` pass. The full suite and the browser tests were run before merging.

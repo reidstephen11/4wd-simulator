@@ -3,6 +3,7 @@ import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { VehicleTuning } from '../data/vehicle';
 import { sooty80Cabin } from '../data/sooty80';
 import { VehicleBuilder, BodyZone as Z, VehicleMaterial as M } from './vehicleGeometry';
+import { Stow, StowMarks } from './stowedBoards';
 import { extrudeX, extrudeZ, sideShape, rounded, inset, cornerWrap, type Vtx } from './bodyShapes';
 import { cleanGeometry, continuousTube, ROUND_BEND } from './bodyRefinement';
 import { reviewRanges, markPart, attachParts } from './sooty80Parts';
@@ -1392,7 +1393,18 @@ export function buildVehicleBody(t: VehicleTuning, w: THREE.BufferGeometry) {
 /** Two pairs of recovery boards: four boards, each with moulded handles and traction teeth. */
 export function buildRackPlank(index: number) {
   const b = new VehicleBuilder(),
+    marks = new StowMarks(b),
     x = index === 0 ? -0.29 : 0.26;
+  // The teeth on top of a board, or (under the top board) its three ridges.
+  const teeth = (y: number) => {
+    for (const xx of [-0.11, 0, 0.11])
+      for (let j = 0; j < 17; j++)
+        b.block(x + xx, y + 0.0435, 0.4 + j * 0.062, 0.026, 0.023, 0.026, steel, M.Metal, Z.Roof);
+  };
+  const ridges = (y: number) => {
+    for (const xx of [-0.11, 0, 0.11])
+      b.block(x + xx, y + 0.0435, 0.896, 0.026, 0.023, 1.018, steel, M.Metal, Z.Roof);
+  };
   for (const y of [1.535, 1.59]) {
     // A plain slab with the two hand holes: no bevel, and three corner steps, since the
     // boards are 1.5 m up on the rack. The top board keeps its 51 teeth as plain blocks
@@ -1424,20 +1436,31 @@ export function buildRackPlank(index: number) {
     g.rotateX(-Math.PI / 2);
     b.slot = M.Fabric;
     b.tag = Z.Roof;
-    b.push().translate(x, y, 0.9);
-    b.geometry(g, orange);
-    b.pop();
-    for (const xx of [-0.11, 0, 0.11])
-      if (y > 1.55)
-        for (let j = 0; j < 17; j++)
-          b.block(x + xx, y + 0.0435, 0.4 + j * 0.062, 0.026, 0.023, 0.026, steel, M.Metal, Z.Roof);
-      else b.block(x + xx, y + 0.0435, 0.896, 0.026, 0.023, 1.018, steel, M.Metal, Z.Roof);
+    // v2.51: the boards go one at a time, the top one first; the lower one then shows its teeth.
+    if (y > 1.55)
+      marks.mark(Stow.Pair, () => {
+        b.push().translate(x, y, 0.9);
+        b.geometry(g, orange);
+        b.pop();
+        teeth(y);
+      });
+    else {
+      b.push().translate(x, y, 0.9);
+      b.geometry(g, orange);
+      b.pop();
+      marks.mark(Stow.Pair, () => ridges(y));
+      marks.mark(Stow.Single, () => teeth(y));
+    }
   }
   for (const z of [0.53, 1.27]) {
     b.block(x, 1.51, z, 0.34, 0.04, 0.06, black, M.Metal, Z.Roof, 0.006);
-    for (const dx of [-0.12, 0.12])
-      b.rod(v(x + dx, 1.51, z), v(x + dx, 1.69, z), 0.007, steel, M.Metal, Z.Roof);
-    b.block(x, 1.653, z, 0.32, 0.022, 0.045, black, M.Rubber, Z.Roof, 0.005);
+    // The clamp's bar over both boards, or down on the lower one (0.055 m lower).
+    for (const drop of [0, 0.055])
+      marks.mark(drop === 0 ? Stow.Pair : Stow.Single, () => {
+        for (const dx of [-0.12, 0.12])
+          b.rod(v(x + dx, 1.51, z), v(x + dx, 1.69 - drop, z), 0.007, steel, M.Metal, Z.Roof);
+        b.block(x, 1.653 - drop, z, 0.32, 0.022, 0.045, black, M.Rubber, Z.Roof, 0.005);
+      });
   }
-  return cleanGeometry(b.build());
+  return marks.build();
 }

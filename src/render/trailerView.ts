@@ -92,7 +92,24 @@ export class TrailerView {
       jb.rod({ x: j.x, y: j.y, z: j.z }, { x: j.x, y: t.coupling.y + 0.1, z: j.z }, 0.022, army);
       jb.block(j.x, j.y - j.r + 0.01, j.z, 0.14, 0.02, 0.14, dark, M.Metal, Z.Trim);
     } else {
-      jb.rod({ x: j.x, y: j.y + j.r, z: j.z }, { x: j.x, y: t.coupling.y + 0.12, z: j.z }, 0.03, galv);
+      // The post down to a fork: a crown over the tyre and a leg down each side of it to the
+      // axle through the wheel's hub, as on a real jockey wheel.
+      const crown = j.y + j.r + 0.04;
+      jb.rod({ x: j.x, y: crown, z: j.z }, { x: j.x, y: t.coupling.y + 0.12, z: j.z }, 0.03, galv);
+      jb.block(j.x, crown, j.z, 0.112, 0.03, 0.06, galv, M.Metal, Z.Trim, 0.006);
+      for (const side of [-1, 1])
+        jb.block(
+          j.x + side * 0.05,
+          (crown + j.y) / 2,
+          j.z,
+          0.012,
+          crown - j.y + 0.03,
+          0.05,
+          galv,
+          M.Metal,
+          Z.Trim,
+        );
+      jb.rod({ x: j.x - 0.062, y: j.y, z: j.z }, { x: j.x + 0.062, y: j.y, z: j.z }, 0.009, galv);
       jb.slot = M.Rubber;
       jb.tag = Z.Trim;
       jb.push()
@@ -269,14 +286,20 @@ function build(t: TrailerTuning): THREE.BufferGeometry {
     b.rod({ x: side * 0.45, y: bed.y - 0.08, z: front + 0.3 }, { x: 0, y: c.y, z: c.z + 0.16 }, 0.035, dark);
   b.block(0, c.y + 0.04, c.z + 0.08, 0.1, 0.09, 0.26, dark, M.Metal, Z.Front, 0.02);
   b.block(0, c.y + 0.1, c.z + 0.12, 0.04, 0.03, 0.12, galv, M.Metal, Z.Front);
-  // Safety chains hang from the drawbar.
-  for (const side of [-1, 1])
-    b.rod(
-      { x: side * 0.05, y: c.y, z: c.z + 0.2 },
-      { x: side * 0.08, y: c.y - 0.12, z: c.z + 0.05 },
-      0.008,
-      dark,
-    );
+  // Safety chains: welded under each arm of the A-frame, hanging in a sag to their shackles,
+  // hooked on eyes on the sides of the coupling while the trailer stands unhitched.
+  const arm = (side: number, z: number) => {
+    const k = (z - (c.z + 0.16)) / (front + 0.3 - (c.z + 0.16));
+    return { x: side * 0.45 * k, y: c.y + (bed.y - 0.08 - c.y) * k, z };
+  };
+  for (const side of [-1, 1]) {
+    const weld = arm(side, c.z + 0.45);
+    weld.y -= 0.035;
+    const eye = { x: side * 0.064, y: c.y + 0.03, z: c.z + 0.04 };
+    b.block(weld.x, weld.y + 0.01, weld.z, 0.03, 0.025, 0.04, dark, M.Metal, Z.Trim);
+    b.ring(side * 0.056, eye.y, eye.z, 0.014, 0.004, dark, M.Metal, 'z', Z.Trim);
+    hangingChain(b, weld, { x: eye.x, y: eye.y - 0.014, z: eye.z }, 0.14);
+  }
   // The tailgate drops on hinges along the floor and latches at the top corners; red and
   // white tape across it.
   b.rod(
@@ -412,15 +435,26 @@ function buildNo5(t: TrailerTuning): THREE.BufferGeometry {
   b.ring(c.x, c.y, c.z, 0.05, 0.016, dark, M.Metal, 'y', Z.Front);
   // A bracket for the spare on the drawbar.
   if (t.spare) b.block(0, c.y + 0.12, t.spare.z, 0.14, 0.08, 0.3, dark, M.Metal, Z.Trim);
-  // Safety chains and the lamp lead.
-  for (const side of [-1, 1])
-    b.rod(
-      { x: side * 0.05, y: c.y, z: c.z + 0.3 },
-      { x: side * 0.08, y: c.y - 0.1, z: c.z + 0.1 },
-      0.008,
-      dark,
-    );
-  b.rod({ x: 0.06, y: c.y + 0.03, z: c.z + 0.5 }, { x: 0.1, y: c.y - 0.04, z: c.z + 0.15 }, 0.01, dark);
+  // Safety chains: welded under the drawbar's sides, hanging in a sag to their shackles, hooked
+  // on eyes on the ring's mount while the trailer stands unhitched. The lamp lead is clipped
+  // along the drawbar's right side and hangs in a loop to its plug, parked in a holder.
+  const tubeY = (z: number) =>
+    c.y + ((bottom - 0.04 - c.y) * (z - (c.z + 0.1))) / (front + 0.1 - (c.z + 0.1));
+  for (const side of [-1, 1]) {
+    const weld = { x: side * 0.036, y: tubeY(c.z + 0.5) - 0.036, z: c.z + 0.5 };
+    const eye = { x: side * 0.042, y: c.y, z: c.z + 0.08 };
+    b.block(weld.x, weld.y + 0.01, weld.z, 0.02, 0.025, 0.04, dark, M.Metal, Z.Trim);
+    b.ring(side * 0.034, eye.y, eye.z, 0.012, 0.004, dark, M.Metal, 'z', Z.Trim);
+    hangingChain(b, weld, { x: eye.x, y: eye.y - 0.012, z: eye.z }, 0.15);
+  }
+  const lead = (z: number) => ({ x: 0.052, y: tubeY(z), z });
+  b.rod(lead(front + 0.1), lead(c.z + 0.45), 0.009, dark);
+  for (const z of [1.1, 0.92, 0.76, 0.6])
+    b.block(0.05, tubeY(c.z + z), c.z + z, 0.026, 0.03, 0.022, dark, M.Metal, Z.Trim);
+  const plug = { x: 0.07, y: tubeY(c.z + 0.2), z: c.z + 0.2 };
+  b.block(0.058, plug.y, plug.z, 0.03, 0.05, 0.05, dark, M.Metal, Z.Trim);
+  b.block(plug.x + 0.012, plug.y, plug.z, 0.025, 0.04, 0.04, dark, M.Rubber, Z.Trim);
+  hangingChain(b, lead(c.z + 0.45), { x: plug.x + 0.012, y: plug.y - 0.02, z: plug.z }, 0.1, 0.009);
   // The back: two round red reflectors, lamps in the bottom corners and the plate between them.
   for (const side of [-1, 1]) {
     b.ring(side * 0.5, midY + 0.05, back + 0.02, 0.035, 0.025, red, M.Red, 'z', Z.Rear);
@@ -431,4 +465,29 @@ function buildNo5(t: TrailerTuning): THREE.BufferGeometry {
   const geo = b.build();
   groupVehicleMaterials(geo);
   return geo;
+}
+
+/**
+ * A chain (or a lead) hanging between two fixed points: it sags by `sag` at its middle, as a
+ * slack chain does under its own weight, instead of standing out straight.
+ */
+function hangingChain(
+  b: VehicleBuilder,
+  a: THREE.Vector3Like,
+  e: THREE.Vector3Like,
+  sag: number,
+  radius = 0.008,
+): void {
+  const points: THREE.Vector3[] = [];
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12;
+    points.push(
+      new THREE.Vector3(
+        a.x + (e.x - a.x) * t,
+        a.y + (e.y - a.y) * t - 4 * sag * t * (1 - t),
+        a.z + (e.z - a.z) * t,
+      ),
+    );
+  }
+  b.chain(points, radius, dark, M.Metal, Z.Trim);
 }

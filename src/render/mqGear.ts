@@ -5,7 +5,7 @@ import { ROUND_BEND, cleanGeometry, continuousTube } from './bodyRefinement';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
 import { mqColors as C } from './mqPaint';
 import { NOSE, ROOF_EDGE, TAIL, WS } from './mqBody';
-import { mountSpare, spareSidewall } from './spares';
+import { mountSpare, spareRadius, spareSidewall } from './spares';
 import { buildStowedPair } from './stowedBoards';
 
 // What the game adds to the factory MQ: a period steel bull bar with a winch, a steel rear
@@ -249,7 +249,9 @@ function underside(b: VehicleBuilder): void {
 
 /** The gutter-mounted rack: clamps on the drip rails, a slatted deck and a tube rail round it. */
 function rack(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE.BufferGeometry): void {
-  const front = -0.1,
+  // The rack starts 6 cm further forward since v2.49 (front was -0.1), so the boards fit ahead
+  // of the roof spare once it moved off the rear corner.
+  const front = -0.16,
     back = TAIL - 0.16,
     hx = 0.7,
     rail = DECK + 0.13;
@@ -283,9 +285,11 @@ function rack(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE.BufferGeome
   }
   for (let z = front + 0.12; z < back - 0.05; z += 0.2)
     b.block(0, DECK, z, 2 * hx - 0.02, 0.02, 0.04, C.bar, M.Metal, Z.Roof);
-  // The second spare lying flat at the back, a canvas swag and a toolbox ahead of it.
-  const sx = 0.3,
-    sz = back - 0.46;
+  // The second spare lying flat at the back, a canvas swag and a toolbox ahead of it. Its tread
+  // stays 2.5 cm inside the side rail and the back rail (v2.49: at x 0.3, z back - 0.46 both
+  // rails crossed its tread at the rear right corner).
+  const sx = hx - 0.015 - 0.025 - spareRadius(wheel),
+    sz = back - 0.06 - 0.015 - 0.025 - spareRadius(wheel);
   b.tag = Z.Roof;
   // The tyre's sidewall rests on the slats (their top at DECK + 0.01), 4 mm clear.
   const sy = DECK + 0.01 + spareSidewall(wheel) + 0.004;
@@ -299,22 +303,12 @@ function rack(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE.BufferGeome
     Z.Roof,
   );
   b.block(sx, sy + tuning.wheelWidth / 2 + 0.03, sz, 0.22, 0.02, 0.05, C.bar, M.Metal, Z.Roof, 0.006);
-  b.block(0.3, DECK + 0.12, 0.3, 0.56, 0.22, 0.7, new THREE.Color('#6E6B4E'), M.Fabric, Z.Roof, 0.05);
-  for (const z of [0.12, 0.5])
+  b.block(0.3, DECK + 0.12, 0.27, 0.56, 0.22, 0.66, new THREE.Color('#6E6B4E'), M.Fabric, Z.Roof, 0.05);
+  for (const z of [0.1, 0.45])
     b.block(0.3, DECK + 0.12, z, 0.58, 0.235, 0.035, C.rubber, M.Rubber, Z.Roof, 0.01);
-  // The toolbox stops short of the spare's tread (at z 0.98 it ran 0.12 m into it).
-  b.block(
-    0.3,
-    DECK + 0.09,
-    0.86,
-    0.56,
-    0.16,
-    0.36,
-    C.bar.clone().multiplyScalar(1.6),
-    M.Metal,
-    Z.Roof,
-    0.012,
-  );
+  // The toolbox stops short of the spare's tread (at z 0.98 it ran 0.12 m into it; v2.49 moved
+  // it from 0.86 with the spare).
+  b.block(0.3, DECK + 0.09, 0.8, 0.56, 0.16, 0.34, C.bar.clone().multiplyScalar(1.6), M.Metal, Z.Roof, 0.012);
   // Whip aerial on the left guard by the screen.
   b.block(-0.76, 0.62, -0.8, 0.05, 0.03, 0.05, C.rubber, M.Rubber, Z.Front);
   b.rod(v(-0.76, 0.63, -0.8), v(-0.78, 1.5, -0.76), 0.005, C.bar);
@@ -330,14 +324,14 @@ export function addMqGear(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE
 
 /** Index 0 or 1 of the two stacked pairs of recovery boards on the rack (v2.41; planks before). */
 export function buildMqPlank(index: number): THREE.BufferGeometry {
-  // Forward of the roof spare (its tyre's front edge is at z 1.23 where the inner pair is),
-  // the rails ending short of it, as the tyre rests on the same slats.
+  // Forward of the roof spare (its tyre's front edge is at z 1.10 where the inner pair is),
+  // 2.5 cm behind the front rail, the rails ending short of the tyre, which rests on the same slats.
   return buildStowedPair('maxtrax', {
     x: index === 0 ? -0.53 : -0.17,
     y: DECK + 0.012,
-    z: 0.6,
+    z: 0.5,
     zone: Z.Roof,
-    supports: [0.15, 1.1],
+    supports: [0.16, 0.96],
   });
 }
 

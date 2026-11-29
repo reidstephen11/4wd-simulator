@@ -4,6 +4,7 @@
  * name:x,y,z,lookX,lookY,lookZ[,fov[,near]] in the vehicle frame (x right, y up, z back); `near`
  * cuts away everything closer to the camera than that, for a section through the cabin.
  * Usage: npx vite-node scripts/studio-closeups.ts <outDir> <vehicleId> <url> name:x,y,z,tx,ty,tz,fov ...
+ * `trailer:box6x4` (or `trailer:no5`) in place of the vehicle id photographs that trailer on its own.
  * Needs the dev server running; STUDIO_CHROMIUM points at a Chromium outside Playwright's cache.
  */
 import { chromium } from '@playwright/test';
@@ -17,7 +18,8 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', (e) => console.log(`[pageerror] ${e.message}`));
-await page.goto(`${url}scripts/studio/?vehicle=${vehicle}`);
+const query = vehicle.startsWith('trailer:') ? `trailer=${vehicle.slice(8)}` : `vehicle=${vehicle}`;
+await page.goto(`${url}scripts/studio/?${query}&planks=${process.env.PLANKS ?? 4}`);
 await page.waitForFunction(() => window.studio?.ready === true, null, { timeout: 120_000 });
 for (const view of views) {
   const [name, numbers] = view.split(':');

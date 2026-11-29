@@ -245,6 +245,15 @@ Add `?debug` for an overlay (frame rate, draw calls, vehicle state, flooding, so
 
 ## What to test
 
+**v0.37**
+
+Vehicle fixes and stowed boards one at a time (carried over from Over the Cape v2.48, v2.49, v2.51 and v2.52).
+
+- On the roof, do the boards go and come back one at a time? Place them, then pick up one: does exactly one show?
+- **Trailers:** does the box trailer's jockey wheel have a fork down to its hub? Do both trailers' safety chains hang?
+- **Unimog:** does the rack stand on the dropside posts, not the canvas? Is the side spare on its carrier frame?
+- **Roof spares:** are they clear of the rack corners on the Range Rover, MQ Patrol and 60 Series? Is the Range Rover's boot spare strap anchored? Do the Troop Carrier's spare straps follow the tyre? Does the LC79's clamp bar have posts? Is the Perentie's rack complete?
+
 **v0.36**
 
 - Start a Razorback Quarry drive and confirm both camps are accessible via the gravel haul road. Ironbark Creek should still be a separate choice.

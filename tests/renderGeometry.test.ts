@@ -11,6 +11,8 @@ import {
 import { Terrain, GroundTint, NO_WATER } from '../src/sim/world/terrain';
 import { TerrainMesh } from '../src/render/terrainMesh';
 import { VehicleModel } from '../src/render/vehicleModel';
+import { vehicleLooks } from '../src/render/vehicleLooks';
+import { Stow } from '../src/render/stowedBoards';
 import { DIAL_START, DIAL_SWEEP } from '../src/render/vehicleInstruments';
 import { vehicles } from '../src/data/vehicles';
 import { vehicleTuning } from '../src/data/vehicle';
@@ -123,16 +125,39 @@ describe('graphics geometry regression', () => {
     expect(model.suspension.axles[1].position.y).toBeCloseTo(-0.005);
     expect(model.suspension.axles[1].rotation.z).toBeGreaterThan(0);
     expect(model.suspension.axles.map((axle) => axle.position.z)).toEqual([-1.15, 1.15]);
-    // Each of the two stowed places holds a pair of the four boards (v2.40).
-    model.setPlanksOnRack(1);
-    expect(model.rackPlanks.children.filter((plank) => plank.visible)).toHaveLength(1);
+    // The boards on the vehicle go one at a time (v2.51; a pair at a time from v2.40).
+    const shown = () => model.stowed.reduce((n, place) => n + (place.mesh.visible ? place.boards : 0), 0);
+    for (const count of [4, 3, 2, 1]) {
+      model.setPlanksOnRack(count);
+      expect(shown()).toBe(count);
+      expect(model.rackPlanks.visible).toBe(true);
+    }
     model.setPlanksOnRack(0);
     expect(model.rackPlanks.visible).toBe(false);
-    model.setPlanksOnRack(2);
-    expect(model.rackPlanks.visible).toBe(true);
-    expect(model.rackPlanks.children.filter((plank) => plank.visible)).toHaveLength(1);
     model.setPlanksOnRack(4);
     expect(model.rackPlanks.children.filter((plank) => plank.visible)).toHaveLength(2);
+  });
+
+  it('draws each stowed place with one board or both, on every vehicle (v2.51)', () => {
+    for (const [id, look] of Object.entries(vehicleLooks))
+      for (const i of [0, 1]) {
+        const g = look.plank(i);
+        const stow = g.getAttribute('stow');
+        expect(stow, `${id} place ${i}`).toBeDefined();
+        const parts = new Set(Array.from(stow.array));
+        // An upper board, and fittings drawn down onto the lower one.
+        expect(parts.has(Stow.Pair), `${id} place ${i}: upper board`).toBe(true);
+        expect(parts.has(Stow.Single), `${id} place ${i}: fittings for one board`).toBe(true);
+        expect(parts.has(Stow.Always), `${id} place ${i}: lower board`).toBe(true);
+        // With one board the place is lower: nothing stands where the upper board was.
+        const top = (hidden: number) => {
+          const p = g.getAttribute('position');
+          let y = -Infinity;
+          for (let k = 0; k < p.count; k++) if (stow.getX(k) !== hidden) y = Math.max(y, p.getY(k));
+          return y;
+        };
+        if (id !== 'camel') expect(top(Stow.Pair), `${id} place ${i}`).toBeLessThan(top(Stow.Single) - 0.01);
+      }
   });
 
   it('updates the detailed model from real suspension, steering and brake input', async () => {

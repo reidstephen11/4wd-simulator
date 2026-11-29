@@ -5,7 +5,7 @@ import { ROUND_BEND, cleanGeometry, continuousTube } from './bodyRefinement';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
 import { rangieColors as C } from './rangiePaint';
 import { NOSE, ROOF_EDGE, TAIL, wAt } from './rangieBody';
-import { mountSpare, spareSidewall } from './spares';
+import { mountSpare, spareRadius, spareSidewall } from './spares';
 import { buildStowedPair } from './stowedBoards';
 
 // What the game adds to the factory two-door: a tubular steel roo bar of the period with a
@@ -197,10 +197,42 @@ function underside(b: VehicleBuilder, wheel: THREE.BufferGeometry, tuning: Vehic
   // The first spare standing upright in the load bay on the left, strapped to the side.
   b.tag = Z.Rear;
   // Its inner sidewall stands 6 mm off the rear wheelhouse's inner face (x -0.52), which it
-  // stood inside at x -0.56, and the strap runs down its outer face over the hub.
-  const bay = { x: -0.39, y: 0.16 + tuning.wheelRadius, z: 1.72 };
+  // stood inside at x -0.56. Since v2.49 it stands 7 cm further back (z 1.79, was 1.72), so its
+  // tread clears the rear seat's back and cushion by 7 cm, and 5 cm short of the tailgate.
+  const bay = { x: -0.39, y: 0.16 + tuning.wheelRadius, z: 1.79 };
   mountSpare(b, wheel, bay, 'right', C.rubber);
-  b.block(bay.x + 0.141, bay.y, bay.z, 0.03, 0.5, 0.05, C.rubber, M.Rubber, Z.Rear, 0.004);
+  bayStrap(b, bay);
+}
+
+/**
+ * The webbing strap holding the bay spare (v2.49; until then a strip on its outer face that
+ * ended at the tyre's edges): from an eye on the load floor beside the tyre, up the outer face
+ * over the hub, over the top of the tread and down to an eye on the side wall above the
+ * wheelhouse.
+ */
+function bayStrap(b: VehicleBuilder, bay: V): void {
+  const strap = new THREE.Color('#2B2D2A'),
+    floorTop = 0.165,
+    face = bay.x + 0.141,
+    top = bay.y + 0.392,
+    wall = -0.798;
+  const pts = [
+    v(bay.x + 0.2, floorTop + 0.02, bay.z),
+    v(face, bay.y - 0.2, bay.z),
+    v(face, bay.y + 0.25, bay.z),
+    v(bay.x + 0.11, top, bay.z),
+    v(bay.x - 0.11, top, bay.z),
+    v(wall + 0.012, 0.71, bay.z),
+  ];
+  for (let i = 0; i < pts.length - 1; i++) b.rod(pts[i], pts[i + 1], 0.009, strap, M.Fabric, Z.Rear);
+  // The ratchet buckle on the outer face, below the hub.
+  b.block(face + 0.012, bay.y - 0.12, bay.z, 0.03, 0.08, 0.05, C.steel, M.Metal, Z.Rear, 0.006);
+  // The floor eye: a plate on the floor with a ring standing across the car.
+  b.block(bay.x + 0.2, floorTop + 0.003, bay.z, 0.06, 0.006, 0.06, C.steel, M.Metal, Z.Rear);
+  b.ring(bay.x + 0.2, floorTop + 0.02, bay.z, 0.016, 0.004, C.steel, M.Metal, 'z', Z.Rear);
+  // The wall eye: a plate on the trim with a ring standing out from it.
+  b.block(wall + 0.003, 0.71, bay.z, 0.006, 0.06, 0.06, C.steel, M.Metal, Z.Rear);
+  b.ring(wall + 0.014, 0.71, bay.z, 0.014, 0.004, C.steel, M.Metal, 'z', Z.Rear);
 }
 
 /** The gutter-mounted rack: clamps on the rails, a slatted deck and a tube rail round it. */
@@ -235,9 +267,11 @@ function rack(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE.BufferGeome
   }
   for (let z = front + 0.12; z < back - 0.05; z += 0.2)
     b.block(0, DECK, z, 2 * hx - 0.02, 0.02, 0.04, C.bar, M.Metal, Z.Roof);
-  // The second spare lying flat at the back, a canvas bag and a jerry can ahead of it.
-  const sx = 0.3,
-    sz = back - 0.45;
+  // The second spare lying flat at the back, a canvas bag and a jerry can ahead of it. Its tread
+  // stays 2.5 cm inside the side rail and the back rail (v2.49: at x 0.3, z back - 0.45 both
+  // rails crossed its tread at the rear right corner).
+  const sx = hx - 0.015 - 0.025 - spareRadius(wheel),
+    sz = back - 0.06 - 0.015 - 0.025 - spareRadius(wheel);
   b.tag = Z.Roof;
   // The tyre's sidewall rests on the slats (their top at DECK + 0.01), 4 mm clear.
   const sy = DECK + 0.01 + spareSidewall(wheel) + 0.004;
@@ -254,7 +288,7 @@ function rack(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE.BufferGeome
   b.block(0.3, DECK + 0.12, 0.42, 0.56, 0.22, 0.7, new THREE.Color('#6F6A55'), M.Fabric, Z.Roof, 0.05);
   for (const z of [0.22, 0.62])
     b.block(0.3, DECK + 0.12, z, 0.58, 0.235, 0.035, C.rubber, M.Rubber, Z.Roof, 0.01);
-  b.block(0.33, DECK + 0.17, 1.1, 0.34, 0.32, 0.17, new THREE.Color('#4E6A3A'), M.Paint, Z.Roof, 0.012);
+  b.block(0.33, DECK + 0.17, 1.03, 0.34, 0.32, 0.17, new THREE.Color('#4E6A3A'), M.Paint, Z.Roof, 0.012);
   // Whip aerial on the right wing by the screen.
   b.block(0.8, 0.615, -0.72, 0.05, 0.03, 0.05, C.rubber, M.Rubber, Z.Front);
   b.rod(v(0.8, 0.62, -0.72), v(0.82, 1.5, -0.68), 0.005, C.bar);
@@ -269,14 +303,14 @@ export function addRangieGear(b: VehicleBuilder, tuning: VehicleTuning, wheel: T
 
 /** Index 0 or 1 of the two stacked pairs of recovery boards on the rack (v2.41; planks before). */
 export function buildRangiePlank(index: number): THREE.BufferGeometry {
-  // Forward of the roof spare (its tyre's front edge is at z 1.38 where the inner pair is),
-  // the rails ending short of it, as the tyre rests on the same slats.
+  // Forward of the roof spare (its tyre's front edge is at z 1.31 where the inner pair is),
+  // 5 cm behind the front rail, the rails ending short of the tyre, which rests on the same slats.
   return buildStowedPair('maxtrax', {
     x: index === 0 ? -0.52 : -0.16,
     y: DECK + 0.012,
-    z: 0.77,
+    z: 0.7,
     zone: Z.Roof,
-    supports: [0.25, 1.2],
+    supports: [0.32, 1.12],
   });
 }
 
