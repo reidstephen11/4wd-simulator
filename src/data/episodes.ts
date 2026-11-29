@@ -3,6 +3,7 @@ import type { MapId } from './maps';
 import type { Weather } from './environment';
 import type { WeatherTimeline } from './weatherTimeline';
 import { ironbarkLevel } from './levels/ironbark';
+import { razorbackLevel } from './levels/razorback';
 import type { SurpriseSetDef } from '../sim/world/surprisePlan';
 import type { StrandedDef } from '../sim/stranded';
 import type { SideTripDef } from '../sim/sideTrips';
@@ -15,7 +16,7 @@ import type { TrackCondition, TrackConditionId } from './trackConditions';
  * level is a playground (no goal, no deadline, no fuel burnt, conditions picked on the
  * welcome screen), and the names are kept so that engine changes carry across.
  */
-export type EpisodeId = 'ironbark';
+export type EpisodeId = 'ironbark' | 'razorback';
 
 /** Why an episode can end early. */
 export type FailReason = 'time' | 'fuel' | 'tyre' | 'engine' | 'swept';
@@ -110,9 +111,10 @@ export interface EpisodeDef {
 
 export const episodes: Record<EpisodeId, EpisodeDef> = {
   ironbark: ironbarkLevel,
+  razorback: razorbackLevel,
 };
 
-export const episodeOrder: readonly EpisodeId[] = ['ironbark'];
+export const episodeOrder: readonly EpisodeId[] = ['ironbark', 'razorback'];
 
 export function isEpisodeId(x: unknown): x is EpisodeId {
   return typeof x === 'string' && x in episodes;
