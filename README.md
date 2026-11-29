@@ -403,3 +403,4 @@ GitHub Actions builds and deploys `main` to GitHub Pages (`.github/workflows/dep
 
 - Pushing the graphics further: finer plants.
 - More playground levels.
+- Over the Cape's washout updates (v2.42 worn edges, v2.45 holes, v2.47 boards that dig a ramp out of a dug washout). Left out for now because no level here has a washout (the owner, 29 Nov 2026). Carry them across when a level first gets one, or alongside the next engine change that has to come across anyway.
