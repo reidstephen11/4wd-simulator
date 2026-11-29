@@ -793,28 +793,35 @@ function rear(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE.BufferGeome
   armyPlate(b, -0.55, 0.2, 3.497, 1, '41-108');
   // Jerry cans in holders under the back of the tray.
   for (const side of [-1, 1]) jerryCan(b, side * 0.95, 0.3, 2.9);
-  // The second spare hangs on the left dropside on a carrier, clear of the rear wheel and
-  // of the pintle hook: two rails bolted along the dropside and a hub plate.
+  // The second spare stands on the left side on a carrier frame as big as the back of its
+  // tyre, clear of the rear wheel, of the pintle hook and of the rack's front post: a frame of
+  // three rails and two uprights, its top rail bolted to the dropside on spacers and its middle
+  // rail on two arms in from the tray's long bearer above the fuel tank, and the hub plate on
+  // the middle rail. Until v2.48 its top half lay against the canvas and its bottom hung below
+  // the dropside with nothing behind it; now its top is below the canvas's hem.
   const { x: sx, y: sy, z: sz } = UNIMOG_SIDE_SPARE;
-  for (const y of [sy - 0.25, TRAY.top - 0.09])
-    for (const z of [sz - 0.3, sz + 0.3])
-      b.block(-1.177, y, z, 0.08, 0.08, 0.08, black, M.Metal, Z.Sides, 0.005);
-  const face = -(TRAY.side + 0.012);
-  for (const y of [sy - 0.25, TRAY.top - 0.09])
-    b.block(face - 0.025, y, sz, 0.05, 0.06, 0.8, black, M.Metal, Z.Sides);
-  for (const z of [sz - 0.3, sz + 0.3])
+  const fx = -1.201,
+    rail = { front: 0.55, back: 1.12 },
+    uprights = [0.57, 0.93];
+  for (const y of [1.08, 0.55, 0.22])
     b.block(
-      face - 0.025,
-      (sy - 0.25 + TRAY.top - 0.09) / 2,
-      z,
-      0.05,
-      TRAY.top - 0.09 - sy + 0.25,
-      0.05,
+      fx,
+      y,
+      (rail.front + rail.back) / 2,
+      0.028,
+      0.04,
+      rail.back - rail.front,
       black,
       M.Metal,
       Z.Sides,
     );
-  b.block(face - 0.06, sy, sz, 0.04, 0.26, 0.26, black, M.Metal, Z.Sides, 0.01);
+  for (const z of uprights) {
+    b.block(fx, 0.655, z, 0.028, 0.91, 0.04, black, M.Metal, Z.Sides);
+    b.block((fx + 0.014 - 0.51) / 2, 0.55, z, -0.51 - fx - 0.014, 0.05, 0.05, black, M.Metal, Z.Trim);
+  }
+  for (const z of [0.65, 0.85]) b.block(-1.1685, 1.08, z, 0.037, 0.05, 0.04, black, M.Metal, Z.Sides);
+  const plate = sx + 0.148;
+  b.block(plate + 0.016, sy, sz, 0.032, 0.26, 0.26, black, M.Metal, Z.Sides, 0.01);
   b.tag = Z.Sides;
   mountSpare(b, wheel, { x: sx, y: sy, z: sz }, 'left', black);
   // What holds it, seen from outside: a spindle from the hub plate out through the wheel's
@@ -822,7 +829,7 @@ function rear(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE.BufferGeome
   // flange, and a T-bar through the cap to screw it down. (The carrier's frame is all behind
   // the tyre.) None of it stands out past the wheel's own cap, 0.22 m from the hub's plane.
   const out = (d: number) => sx - d;
-  b.rod({ x: face - 0.06, y: sy, z: sz }, { x: out(0.2), y: sy, z: sz }, 0.012, steel, M.Metal, Z.Sides);
+  b.rod({ x: plate + 0.016, y: sy, z: sz }, { x: out(0.2), y: sy, z: sz }, 0.012, steel, M.Metal, Z.Sides);
   b.slot = M.Metal;
   b.tag = Z.Sides;
   b.push()

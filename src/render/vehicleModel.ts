@@ -8,6 +8,7 @@ import { pal } from './colors';
 import { patchFog } from './fog';
 import { BodyZone, groupVehicleMaterials } from './vehicleGeometry';
 import { vehicleLooks, type VehicleLook } from './vehicleLooks';
+import { StowedPlace } from './stowedBoards';
 import { wheelBack, withBrake } from './wheelBack';
 import { vehicles } from '../data/vehicles';
 import { VehicleSuspension } from './vehicleSuspension';
@@ -25,6 +26,8 @@ export class VehicleModel {
   readonly bodyGroup = new THREE.Group();
   readonly body: THREE.Mesh;
   readonly rackPlanks = new THREE.Group();
+  /** The two stowed places, each holding two of the four boards (v2.51: shown one at a time). */
+  readonly stowed: StowedPlace[] = [];
   readonly wheels: { pivot: THREE.Group; spin: THREE.Group; mesh: THREE.Mesh; turned: boolean }[] = [];
   readonly bodyMaterial: THREE.MeshPhysicalMaterial;
   readonly suspension: VehicleSuspension;
@@ -144,10 +147,9 @@ export class VehicleModel {
       this.dirtWeight[i] = Math.min(1, Math.max(0.1, 1.15 - (y + 0.1) / 1.4) * (0.65 + 0.5 * patch));
     }
     for (let i = 0; i < 2; i++) {
-      const plank = look.plank(i);
-      groupVehicleMaterials(plank);
-      const mesh = new THREE.Mesh(plank, materials);
+      const mesh = new THREE.Mesh(look.plank(i), materials);
       mesh.castShadow = true;
+      this.stowed.push(new StowedPlace(mesh));
       this.rackPlanks.add(mesh);
     }
     this.bodyGroup.add(this.rackPlanks);
@@ -339,12 +341,15 @@ export class VehicleModel {
     this.glass.visible = !on;
   }
 
-  /** Each carried board and its straps disappear when that board is placed. */
+  /**
+   * Each carried board shows on the vehicle and goes when it is laid, one at a time (v2.51;
+   * a pair at a time before): the second place empties first, its upper board first.
+   */
   setPlanksOnRack(count: number): void {
     this.rackPlanks.visible = count > 0;
-    // Each stowed place holds a pair of the four boards.
-    this.rackPlanks.children.forEach((plank, index) => {
-      plank.visible = index < Math.ceil(count / 2);
+    this.stowed.forEach((place, index) => {
+      const n = Math.min(2, Math.max(0, count - 2 * index)) as 0 | 1 | 2;
+      if (n !== place.boards || n > 0 !== place.mesh.visible) place.show(n);
     });
   }
 

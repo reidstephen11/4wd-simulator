@@ -69,6 +69,8 @@ export function addCargoCanvas(b: VehicleBuilder): void {
       Z.Sides,
     );
     for (let z = FRONT + 0.17; z < BACK - 0.1; z += 0.44) {
+      // No tie where a rack post's pocket is bolted to the dropside.
+      if (BOARD_STRAPS.some((s) => Math.abs(s - z) < 0.08)) continue;
       b.ring(side * (HALF + 0.008), HEM + 0.014, z, 0.008, 0.002, bar, M.Metal, 'x', Z.Sides);
       b.block(side * 1.157, HEM - 0.04, z, 0.025, 0.024, 0.045, bar, M.Metal, Z.Sides, 0.003);
       b.rod(
@@ -156,17 +158,48 @@ export function addCargoBows(b: VehicleBuilder): void {
     continuousTube(b, points, 0.015, bar, Z.Trim, M.Metal, ROUND_BEND);
   }
 }
+/** The rack's posts stand outside the canvas, this far out from the middle; the side spare's inner face is clear of them. */
+const RACK_POST_X = 1.193;
+/** The bottom of the pockets on the dropsides' outer faces that the rack's posts drop into. */
+const RACK_POCKET_Y = 0.95;
 export function addBoardSupports(b: VehicleBuilder): void {
+  // Two cross bars over the tilt, each on a post down each side outside the canvas into a
+  // pocket bolted to the dropside's outer face, with a knee brace in each corner: the rack
+  // stands on the steel tray, as the SASR truck's frame does (three-quarter-museum.jpg).
+  // Until v2.48 the bars stood on short legs with their feet on the canvas.
+  const X = RACK_POST_X,
+    top = 2.32,
+    foot = RACK_POCKET_Y;
   for (const z of BOARD_STRAPS) {
-    b.block(0, 2.32, z, 2.02, 0.03, 0.05, bar, M.Metal, Z.Roof, 0.004);
+    b.block(0, top, z, 2 * X + 0.04, 0.03, 0.05, bar, M.Metal, Z.Roof, 0.004);
     for (const side of [-1, 1]) {
-      const bottom = tiltY(side * 0.99, z) - 0.025;
-      b.block(side * 0.99, (bottom + 2.32) / 2, z, 0.04, 2.32 - bottom, 0.055, bar, M.Metal, Z.Roof, 0.004);
-      b.block(side * 0.99, bottom, z, 0.08, 0.04, 0.11, bar, M.Metal, Z.Roof, 0.005);
+      b.block(
+        side * X,
+        (foot + 0.02 + top) / 2,
+        z,
+        0.036,
+        top - foot - 0.02,
+        0.036,
+        bar,
+        M.Metal,
+        Z.Sides,
+        0.004,
+      );
+      b.rod(v(side * X, top - 0.2, z), v(side * (X - 0.22), top - 0.012, z), 0.012, bar, M.Metal, Z.Roof);
+      // The pocket: a channel round the post with a bolted flange on the dropside, and a pin.
+      b.block(side * (TRAY.side + 0.0335), foot + 0.09, z, 0.063, 0.18, 0.09, bar, M.Metal, Z.Sides, 0.004);
+      b.rod(
+        v(side * (X - 0.04), foot + 0.14, z),
+        v(side * (X + 0.015), foot + 0.14, z),
+        0.006,
+        bar,
+        M.Metal,
+        Z.Sides,
+      );
     }
   }
   // Two rails join the cross bars into one frame. They were 1.62 m long and stopped 0.11 m short
   // of each bar, so each lay over the canvas held by nothing.
   const span = BOARD_STRAPS[1] - BOARD_STRAPS[0] + 0.05;
-  for (const x of [-0.64, 0.64]) b.block(x, 2.32, BOARD_Z, 0.035, 0.03, span, bar, M.Metal, Z.Roof, 0.004);
+  for (const x of [-0.64, 0.64]) b.block(x, top, BOARD_Z, 0.035, 0.03, span, bar, M.Metal, Z.Roof, 0.004);
 }

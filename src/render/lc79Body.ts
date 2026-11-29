@@ -1140,10 +1140,19 @@ function canopyBox(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE.Buffer
   const sy = RACK.y + 0.015 + spareSidewall(wheel) + 0.004,
     sz = LC79_ROOF_SPARE_Z;
   spare(b, wheel, 0, sy, sz, true);
-  const strapY = sy + tuning.wheelWidth * 0.53 + 0.006;
-  b.block(0, strapY, sz, 0.98, 0.008, 0.05, black, M.Rubber, Z.Roof);
-  for (const side of [-1, 1])
-    b.rod(v(side * 0.49, strapY, sz), v(side * 0.52, RACK.y, sz), 0.012, black, M.Rubber, Z.Roof);
+  // A steel clamp bar across the top of the tyre, held down at each end by a threaded post
+  // with a nut on top, the post standing in a saddle clamped round the cross bar under the
+  // spare (v2.49; until then a black strip whose thin ends could not be seen to reach the bar).
+  // The posts stand in the 4 cm between the tread (x 0.474) and the boards (from x 0.515).
+  const strapY = sy + tuning.wheelWidth * 0.53 + 0.006,
+    post = 0.494;
+  b.block(0, strapY, sz, 2 * post + 0.02, 0.012, 0.045, bar, M.Metal, Z.Roof, 0.004);
+  for (const side of [-1, 1]) {
+    const x = side * post;
+    b.block(x, RACK.y, sz, 0.022, 0.045, 0.055, bar, M.Metal, Z.Roof, 0.004);
+    b.rod(v(x, RACK.y + 0.022, sz), v(x, strapY + 0.03, sz), 0.008, steel, M.Metal, Z.Roof);
+    b.block(x, strapY + 0.014, sz, 0.022, 0.016, 0.022, steel, M.Metal, Z.Roof, 0.003);
+  }
 }
 
 function chassis(b: VehicleBuilder): void {

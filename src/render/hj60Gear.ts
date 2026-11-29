@@ -5,7 +5,7 @@ import { ROUND_BEND, cleanGeometry, continuousTube } from './bodyRefinement';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
 import { hj60Colors as C } from './hj60Paint';
 import { NOSE, ROOF_EDGE, TAIL, wAt } from './hj60Body';
-import { mountSpare, spareSidewall } from './spares';
+import { mountSpare, spareRadius, spareSidewall } from './spares';
 import { buildStowedPair } from './stowedBoards';
 
 // What the game adds to the factory 60: a period steel bull bar with a winch, a steel rear
@@ -213,9 +213,11 @@ function rack(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE.BufferGeome
   }
   for (let z = front + 0.12; z < back - 0.05; z += 0.2)
     b.block(0, DECK, z, 2 * hx - 0.02, 0.02, 0.04, C.bar, M.Metal, Z.Roof);
-  // The second spare lying flat at the back, a canvas bag and a toolbox ahead of it.
-  const sx = 0.32,
-    sz = back - 0.46;
+  // The second spare lying flat at the back, a canvas bag and a toolbox ahead of it. Its tread
+  // stays 2.5 cm inside the side rail and the back rail (v2.49: at x 0.32, z back - 0.46 both
+  // rails crossed its tread at the rear right corner).
+  const sx = hx - 0.015 - 0.025 - spareRadius(wheel),
+    sz = back - 0.06 - 0.015 - 0.025 - spareRadius(wheel);
   b.tag = Z.Roof;
   // The tyre's sidewall rests on the slats (their top at DECK + 0.01), 4 mm clear.
   const sy = DECK + 0.01 + spareSidewall(wheel) + 0.004;
@@ -261,10 +263,11 @@ export function buildHj60Plank(index: number): THREE.BufferGeometry {
   return buildStowedPair('maxtrax', {
     x: index === 0 ? -0.56 : -0.2,
     y: DECK + 0.012,
-    z: 1.12,
+    // Forward of the roof spare (its tyre's front edge is at z 1.65 where the inner pair is).
+    z: 1.05,
     zone: Z.Roof,
     // The rails end short of the roof spare, whose tyre rests on the same slats.
-    supports: [0.2, 1.6],
+    supports: [0.26, 1.46],
   });
 }
 
