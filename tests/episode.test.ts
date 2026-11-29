@@ -18,12 +18,14 @@ import { testWorld } from './world';
 const goal: PoiDef = { id: 'goal', name: 'Goal', kind: 'campsite', x: 0, z: -500, radius: 20 };
 
 describe('episodes', () => {
-  it('run in order, each with a mission and a fixed load', () => {
-    expect(episodeOrder).toEqual(['ironbark']);
+  it('lists both playgrounds in order, each with a briefing and a fixed load', () => {
+    expect(episodeOrder).toEqual(['ironbark', 'razorback']);
     for (const id of episodeOrder) {
       const e = episodes[id];
       expect(e.number).toBe(episodeOrder.indexOf(id) + 1);
       expect(e.mission.length).toBeGreaterThan(10);
+      expect(e.goal).toBeUndefined();
+      expect(e.fuelScale).toBe(0);
       expect(e.briefing.length).toBeGreaterThan(0);
       expect(e.loadout.fuel).toBeGreaterThan(0);
       expect(Object.keys(e.failures).sort()).toEqual(['engine', 'fuel', 'swept', 'time', 'tyre']);
